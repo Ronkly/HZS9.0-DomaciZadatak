@@ -31,7 +31,7 @@ ALLOWED_IMAGE_EXTENSIONS = {".gif", ".jpeg", ".jpg", ".png", ".webp"}
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_upload_too_large(error):
-    return json_error("Request exceeds the 90 MB limit", 413)
+    return json_error("Uploaded file exceeds the 90 MB limit", 413)
 
 @app.before_request
 def before_request():
