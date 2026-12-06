@@ -55,9 +55,14 @@ Api endpoints backend implements:
 
     POST   /api/admin/upload //requireadmin
         <-multipart/form-data: file=<image file>
-        ->json keys: success:bool, photo_path:str
+        ->json keys: success:bool, filename:str
         // Accepts .gif, .jpeg, .jpg, .png, and .webp files; request size is limited to 90 MB.
         // The returned photo_path can be sent as photo_path when creating or updating an item.
+
+    GET    /api/static/uploads/{photo_name}
+        <-anything
+        ->multipart/form-data: file=<image file>
+        
 
     GET    /api/item/read   
         <-json keys: item_id:int

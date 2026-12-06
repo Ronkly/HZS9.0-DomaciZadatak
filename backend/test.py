@@ -273,3 +273,28 @@ if item_id is not None:
     delete_item(item_id)
     get_item(item_id)
 print("----------ITEM DELETE TEST END----------\n\n")
+
+def upload_file(file_path:str):
+    global jwt
+    with open(file_path, 'rb') as file:
+        files = {'file': file}
+        upload_response = requests.post(
+            url + "api/admin/upload",
+            files=files,
+            headers={"Authorization": f"Bearer {jwt}"}
+        )
+    print(upload_response.status_code, upload_response.text, " // UPLOAD FILE")
+    return upload_response
+
+def get_uploaded_file(filename:str):
+    global jwt
+    get_response = requests.get(
+        url + f"api/static/uploads/{filename}",
+    )
+    print(get_response.status_code, " // GET UPLOADED FILE")
+    return get_response
+
+print("----------FILE UOLOAD TEST START----------")
+info = upload_file("plug/plug.jpg")
+get_uploaded_file(info.json().get("filename"))
+print("----------FILE UPLOAD TEST END----------\n\n")

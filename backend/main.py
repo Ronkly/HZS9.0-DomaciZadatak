@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import Flask, request, jsonify, g
+from flask import Flask, request, jsonify, g, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
@@ -645,9 +645,14 @@ def upload_item_photo():
 
     return jsonify({
         "success": True,
-        "photo_path": f"/static/uploads/{stored_filename}"
-    }), 201
+        "filename": f"{stored_filename}"
+    }), 200
 
+
+@app.route("/api/static/uploads/<path:filename>", methods=["GET"])
+def get_uploaded_file(filename):
+    upload_folder = os.path.join(app.static_folder, "uploads")
+    return send_from_directory(upload_folder, filename)
 
 @app.route("/api/item/read",methods=["GET"])
 def read_item():
