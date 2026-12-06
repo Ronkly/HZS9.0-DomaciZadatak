@@ -135,20 +135,128 @@ def delete_item(item_id:int):
     print(delete_response.status_code, delete_response.text, " // DELETE ITEM")
     return delete_response
 
+def list_items():
+    global jwt
+    list_response = send_request(
+        "GET",
+        url,
+        "api/item/list",
+        {},
+        {"Authorization": f"Bearer {jwt}"}
+    )
+    print(list_response.status_code, list_response.text, " // LIST ITEMS")
+    return list_response
+
+def read_basket():
+    global jwt
+    basket_response = send_request(
+        "GET",
+        url,
+        "api/basket",
+        {},
+        {"Authorization": f"Bearer {jwt}"}
+    )
+    print(basket_response.status_code, basket_response.text, " // READ BASKET")
+    return basket_response
+
+def add_basket_item(item_id:int):
+    global jwt
+    add_response = send_request(
+        "POST",
+        url,
+        "api/basket/add",
+        {"item_id": item_id},
+        {"Authorization": f"Bearer {jwt}"}
+    )
+    print(add_response.status_code, add_response.text, " // ADD BASKET ITEM")
+    return add_response
+
+def remove_basket_item(item_id:int):
+    global jwt
+    remove_response = send_request(
+        "DELETE",
+        url,
+        "api/basket/remove",
+        {"item_id": item_id},
+        {"Authorization": f"Bearer {jwt}"}
+    )
+    print(remove_response.status_code, remove_response.text, " // REMOVE BASKET ITEM")
+    return remove_response
+
 print("----------ITEM CREATION TEST START----------")
-create_item()
+created_item = create_item()
 print("----------ITEM CREATION TEST END----------\n\n")
 
+items_response = list_items()
+item_id = None
+if items_response.status_code == 200:
+    for item in items_response.json().get("items", []):
+        if item.get("name") == "marathon tshirt":
+            item_id = item["item_id"]
+            break
+
+if item_id is None:
+    print("Could not find created item for update and basket tests")
+else:
+    print("Created item ID:", item_id)
+
 print("----------ITEM UPDATE TEST START----------")
-update_item(1)
+if item_id is not None:
+    update_item(item_id)
 print("----------ITEM UPDATE TEST END----------\n\n")
 
 print("----------ITEM GET TEST START----------")
-resp = get_item(1)
-print("Price changed after update: ", resp.json()["price"]==50)
+resp = get_item(item_id) if item_id is not None else None
+print("Price changed after update: ", resp is not None and resp.status_code == 200 and resp.json()["price"]==50)
 print("----------ITEM GET TEST END----------\n\n")
 
+if item_id is not None:
+    print("----------BASKET TEST START----------")
+
+    read_basket()
+
+    print("Add valid item:")
+    add_response = add_basket_item(item_id)
+    print("Basket add succeeds: ", add_response.status_code == 201)
+
+    basket_response = read_basket()
+    basket_items = basket_response.json().get("items", []) if basket_response.status_code == 200 else []
+    print("Basket contains added item: ", any(item["item_id"] == item_id for item in basket_items))
+
+    duplicate_response = add_basket_item(item_id)
+    print("Duplicate basket item is rejected: ", duplicate_response.status_code == 409)
+
+    print("Remove valid item:")
+    remove_response = remove_basket_item(item_id)
+    print("Basket remove succeeds: ", remove_response.status_code == 200)
+
+    basket_response = read_basket()
+    basket_items = basket_response.json().get("items", []) if basket_response.status_code == 200 else []
+    print("Basket item was removed: ", not any(item["item_id"] == item_id for item in basket_items))
+
+    print("Invalid basket item ID:")
+    invalid_add_response = add_basket_item(-1)
+    print("Invalid add is rejected: ", invalid_add_response.status_code == 400)
+
+    print("Missing basket item:")
+    missing_add_response = add_basket_item(999999)
+    print("Missing add item is rejected: ", missing_add_response.status_code == 404)
+
+    print("Missing basket entry:")
+    missing_remove_response = remove_basket_item(999999)
+    print("Missing basket entry is rejected: ", missing_remove_response.status_code == 404)
+
+    print("Unauthorized basket request:")
+    admin_jwt = jwt
+    jwt = ''
+    unauthorized_response = read_basket()
+    jwt = admin_jwt
+    print("Unauthorized basket access is rejected: ", unauthorized_response.status_code == 401)
+
+    print("----------BASKET TEST END----------\n\n")
+
 print("----------ITEM DELETE TEST START----------")
-delete_item(1)
-get_item(1)
+if item_id is not None:
+    delete_item(item_id)
+    get_item(item_id)
 print("----------ITEM DELETE TEST END----------\n\n")
