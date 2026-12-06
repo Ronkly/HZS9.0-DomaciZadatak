@@ -15,8 +15,7 @@ class StripeCheckoutTests(unittest.TestCase):
     @patch("stripe_service.stripe.checkout.Session.create")
     def test_checkout_uses_database_product_and_client_return_urls(
         self,
-        create_session,
-        _secret_key
+        create_session
     ):
         create_session.return_value = SimpleNamespace(
             url="https://checkout.example/session"
@@ -59,7 +58,7 @@ class StripeCheckoutTests(unittest.TestCase):
         "",
         create=True
     )
-    def test_missing_secret_key_is_reported(self, _secret_key):
+    def test_missing_secret_key_is_reported(self):
         with self.assertRaises(stripe_service.StripeConfigurationError):
             stripe_service.create_checkout_session(
                 [],
@@ -75,7 +74,7 @@ class StripeCheckoutTests(unittest.TestCase):
         "sk_test_placeholder",
         create=True
     )
-    def test_zero_price_is_rejected(self, _secret_key):
+    def test_zero_price_is_rejected(self):
         basket = [
             SimpleNamespace(
                 item=SimpleNamespace(name="Free item", price=0)

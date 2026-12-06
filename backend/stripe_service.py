@@ -19,7 +19,7 @@ def create_checkout_session(
     success_url,
     cancel_url
 ):
-    secret_key = getattr(config, "STRIPE_SECRET_KEY", None)
+    secret_key = config.STRIPE_SECRET_KEY
     if not secret_key:
         raise StripeConfigurationError(
             "STRIPE_SECRET_KEY is required in config.py"
