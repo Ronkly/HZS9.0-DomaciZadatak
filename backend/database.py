@@ -121,11 +121,6 @@ class Basket(BaseModel):
         on_delete="CASCADE"
     )
 
-    class Meta:
-        indexes = (
-            (("item", "user"), True),
-        )
-
 
 class Order(BaseModel):
     order_id = AutoField()
@@ -147,6 +142,15 @@ def initialize_database():
             [User, Item, Basket, Order],
             safe=True
         )
+
+        for index in db.execute_sql(
+            'PRAGMA index_list("basket")'
+        ).fetchall():
+            if index[2]:
+                index_name = index[1].replace('"', '""')
+                db.execute_sql(
+                    f'DROP INDEX IF EXISTS "{index_name}"'
+                )
 
         # Create the initial administrator account.
         admin_user = get_user_by_email("admin@email.com")

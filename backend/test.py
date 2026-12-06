@@ -224,11 +224,24 @@ if item_id is not None:
     print("Basket contains added item: ", any(item["item_id"] == item_id for item in basket_items))
 
     duplicate_response = add_basket_item(item_id)
-    print("Duplicate basket item is rejected: ", duplicate_response.status_code == 409)
+    print("Duplicate basket copy succeeds: ", duplicate_response.status_code == 201)
+
+    basket_response = read_basket()
+    basket_items = basket_response.json().get("items", []) if basket_response.status_code == 200 else []
+    duplicate_count = sum(item["item_id"] == item_id for item in basket_items)
+    print("Basket contains multiple copies: ", duplicate_count == 2)
 
     print("Remove valid item:")
     remove_response = remove_basket_item(item_id)
     print("Basket remove succeeds: ", remove_response.status_code == 200)
+
+    basket_response = read_basket()
+    basket_items = basket_response.json().get("items", []) if basket_response.status_code == 200 else []
+    remaining_copy_count = sum(item["item_id"] == item_id for item in basket_items)
+    print("One basket copy was removed: ", remaining_copy_count == 1)
+
+    remove_response = remove_basket_item(item_id)
+    print("Last basket copy was removed: ", remove_response.status_code == 200)
 
     basket_response = read_basket()
     basket_items = basket_response.json().get("items", []) if basket_response.status_code == 200 else []

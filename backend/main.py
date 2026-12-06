@@ -442,9 +442,6 @@ def add_basket_item():
     if database.get_item_by_id(item_id) is None:
         return json_error("Item not found", 404)
 
-    if database.get_basket_item(g.current_user.id, item_id) is not None:
-        return json_error("Item is already in basket", 409)
-
     entry = database.add_to_basket(item_id, g.current_user.id)
     if entry is None:
         return json_error("Could not add item to basket", 500)
