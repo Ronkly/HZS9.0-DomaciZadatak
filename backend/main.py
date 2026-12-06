@@ -5,6 +5,7 @@ import jwt
 
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from urllib.parse import urlsplit
 
 from flask import Flask, request, jsonify, g
 
@@ -47,6 +48,30 @@ def get_json():
         return None
 
     return data
+
+
+def is_same_origin_url(url, origin):
+    if not isinstance(url, str) or not isinstance(origin, str):
+        return False
+
+    try:
+        target = urlsplit(url)
+        request_origin = urlsplit(origin)
+    except ValueError:
+        return False
+
+    return (
+        request_origin.scheme in ("http", "https")
+        and bool(request_origin.netloc)
+        and not request_origin.path
+        and not request_origin.query
+        and not request_origin.fragment
+        and target.scheme == request_origin.scheme
+        and target.netloc.lower() == request_origin.netloc.lower()
+        and target.username is None
+        and target.password is None
+        and not target.fragment
+    )
 
 
 def valid_email(email):
@@ -328,6 +353,21 @@ def delete_user():
 )
 @require_auth
 def create_checkout_session():
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
+
+    success_url = data.get("success_url")
+    cancel_url = data.get("cancel_url")
+    origin = request.headers.get("Origin")
+    if not (
+        is_same_origin_url(success_url, origin)
+        and is_same_origin_url(cancel_url, origin)
+    ):
+        return json_error(
+            "Checkout return URLs must match the request origin"
+        )
+
     basket_entries = database.get_user_basket(g.current_user.id)
 
     if not basket_entries:
@@ -337,7 +377,9 @@ def create_checkout_session():
         session = stripe_service.create_checkout_session(
             basket_entries=basket_entries,
             user_id=g.current_user.id,
-            customer_email=g.current_user.email
+            customer_email=g.current_user.email,
+            success_url=success_url,
+            cancel_url=cancel_url
         )
     except ValueError as error:
         return json_error(str(error))
@@ -352,6 +394,79 @@ def create_checkout_session():
         "success": True,
         "checkout_url": session.url
     }), 200
+
+
+@app.route("/api/item/list", methods=["GET"])
+@require_auth
+def list_items():
+    return jsonify({
+        "items": [
+            {
+                "item_id": item.item_id,
+                "name": item.name,
+                "price": item.price,
+                "photo_path": item.photo_path
+            }
+            for item in database.get_all_items()
+        ]
+    })
+
+
+@app.route("/api/basket", methods=["GET"])
+@require_auth
+def read_basket():
+    return jsonify({
+        "items": [
+            {
+                "item_id": entry.item.item_id,
+                "name": entry.item.name,
+                "price": entry.item.price,
+                "photo_path": entry.item.photo_path
+            }
+            for entry in database.get_user_basket(g.current_user.id)
+        ]
+    })
+
+
+@app.route("/api/basket/add", methods=["POST"])
+@require_auth
+def add_basket_item():
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
+
+    item_id = data.get("item_id")
+    if type(item_id) is not int or item_id <= 0:
+        return json_error("Invalid item ID")
+
+    if database.get_item_by_id(item_id) is None:
+        return json_error("Item not found", 404)
+
+    if database.get_basket_item(g.current_user.id, item_id) is not None:
+        return json_error("Item is already in basket", 409)
+
+    entry = database.add_to_basket(item_id, g.current_user.id)
+    if entry is None:
+        return json_error("Could not add item to basket", 500)
+
+    return jsonify({"success": True}), 201
+
+
+@app.route("/api/basket/remove", methods=["DELETE"])
+@require_auth
+def remove_basket_item():
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
+
+    item_id = data.get("item_id")
+    if type(item_id) is not int or item_id <= 0:
+        return json_error("Invalid item ID")
+
+    if not database.remove_from_basket(g.current_user.id, item_id):
+        return json_error("Basket item not found", 404)
+
+    return jsonify({"success": True})
 
 
 

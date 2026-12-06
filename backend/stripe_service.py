@@ -1,7 +1,7 @@
-import os
 from decimal import Decimal, ROUND_HALF_UP
 
 import stripe
+import config
 
 
 class StripeConfigurationError(RuntimeError):
@@ -12,11 +12,17 @@ class StripeCheckoutError(RuntimeError):
     pass
 
 
-def create_checkout_session(basket_entries, user_id, customer_email):
-    secret_key = os.environ.get("STRIPE_SECRET_KEY")
+def create_checkout_session(
+    basket_entries,
+    user_id,
+    customer_email,
+    success_url,
+    cancel_url
+):
+    secret_key = getattr(config, "STRIPE_SECRET_KEY", None)
     if not secret_key:
         raise StripeConfigurationError(
-            "STRIPE_SECRET_KEY environment variable is required"
+            "STRIPE_SECRET_KEY is required in config.py"
         )
 
     line_items = []
@@ -47,11 +53,6 @@ def create_checkout_session(basket_entries, user_id, customer_email):
             "quantity": 1
         })
 
-    frontend_url = os.environ.get(
-        "FRONTEND_URL",
-        "http://localhost:5173"
-    ).rstrip("/")
-
     stripe.api_key = secret_key
     try:
         return stripe.checkout.Session.create(
@@ -60,11 +61,8 @@ def create_checkout_session(basket_entries, user_id, customer_email):
             client_reference_id=str(user_id),
             customer_email=customer_email,
             metadata={"user_id": str(user_id)},
-            success_url=(
-                f"{frontend_url}/?payment=success"
-                "&session_id={CHECKOUT_SESSION_ID}"
-            ),
-            cancel_url=f"{frontend_url}/?payment=cancelled"
+            success_url=success_url,
+            cancel_url=cancel_url
         )
     except stripe.StripeError as error:
         raise StripeCheckoutError(

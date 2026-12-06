@@ -1,4 +1,3 @@
-import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -7,12 +6,18 @@ import stripe_service
 
 
 class StripeCheckoutTests(unittest.TestCase):
-    @patch.dict(os.environ, {
-        "STRIPE_SECRET_KEY": "sk_test_placeholder",
-        "FRONTEND_URL": "https://shop.example"
-    })
+    @patch.object(
+        stripe_service.config,
+        "STRIPE_SECRET_KEY",
+        "sk_test_placeholder",
+        create=True
+    )
     @patch("stripe_service.stripe.checkout.Session.create")
-    def test_checkout_uses_database_product_and_price(self, create_session):
+    def test_checkout_uses_database_product_and_client_return_urls(
+        self,
+        create_session,
+        _secret_key
+    ):
         create_session.return_value = SimpleNamespace(
             url="https://checkout.example/session"
         )
@@ -25,7 +30,9 @@ class StripeCheckoutTests(unittest.TestCase):
         session = stripe_service.create_checkout_session(
             basket_entries=basket,
             user_id=42,
-            customer_email="buyer@example.com"
+            customer_email="buyer@example.com",
+            success_url="http://localhost:5173/?payment=success",
+            cancel_url="http://localhost:5173/?payment=cancelled"
         )
 
         self.assertEqual(session.url, "https://checkout.example/session")
@@ -42,20 +49,33 @@ class StripeCheckoutTests(unittest.TestCase):
             client_reference_id="42",
             customer_email="buyer@example.com",
             metadata={"user_id": "42"},
-            success_url=(
-                "https://shop.example/?payment=success"
-                "&session_id={CHECKOUT_SESSION_ID}"
-            ),
-            cancel_url="https://shop.example/?payment=cancelled"
+            success_url="http://localhost:5173/?payment=success",
+            cancel_url="http://localhost:5173/?payment=cancelled"
         )
 
-    @patch.dict(os.environ, {}, clear=True)
-    def test_missing_secret_key_is_reported(self):
+    @patch.object(
+        stripe_service.config,
+        "STRIPE_SECRET_KEY",
+        "",
+        create=True
+    )
+    def test_missing_secret_key_is_reported(self, _secret_key):
         with self.assertRaises(stripe_service.StripeConfigurationError):
-            stripe_service.create_checkout_session([], 42, "buyer@example.com")
+            stripe_service.create_checkout_session(
+                [],
+                42,
+                "buyer@example.com",
+                "http://localhost:5173/?payment=success",
+                "http://localhost:5173/?payment=cancelled"
+            )
 
-    @patch.dict(os.environ, {"STRIPE_SECRET_KEY": "sk_test_placeholder"})
-    def test_zero_price_is_rejected(self):
+    @patch.object(
+        stripe_service.config,
+        "STRIPE_SECRET_KEY",
+        "sk_test_placeholder",
+        create=True
+    )
+    def test_zero_price_is_rejected(self, _secret_key):
         basket = [
             SimpleNamespace(
                 item=SimpleNamespace(name="Free item", price=0)
@@ -66,7 +86,9 @@ class StripeCheckoutTests(unittest.TestCase):
             stripe_service.create_checkout_session(
                 basket_entries=basket,
                 user_id=42,
-                customer_email="buyer@example.com"
+                customer_email="buyer@example.com",
+                success_url="http://localhost:5173/?payment=success",
+                cancel_url="http://localhost:5173/?payment=cancelled"
             )
 
 

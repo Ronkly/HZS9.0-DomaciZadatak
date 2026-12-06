@@ -57,11 +57,25 @@ Api endpoints backend implements:
         <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
 
+    GET    /api/item/list //requirejwt
+        ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
+
+    GET    /api/basket //requirejwt
+        ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
+
+    POST   /api/basket/add //requirejwt
+        <-json keys: item_id:int
+        ->json keys: success:bool
+
+    DELETE /api/basket/remove //requirejwt
+        <-json keys: item_id:int
+        ->json keys: success:bool
+
     POST   /api/payment/create-checkout-session //requirejwt
-        <-empty JSON object
+        <-json keys: success_url:str, cancel_url:str
         ->json keys: success:bool, checkout_url:str
         // Uses the authenticated user's basket and item prices from the database.
-        // Requires STRIPE_SECRET_KEY in the backend environment.
+        // Return URLs must share the request Origin.
 
 
 DataBase scheme:
@@ -70,12 +84,8 @@ DataBase scheme:
     basket: item_id, user_id
     order: order_id, user_id, date // in sql there is specified type for dates as i remember
 
-For local Stripe testing, set STRIPE_SECRET_KEY to a test-mode secret key in
-the backend process environment. Set FRONTEND_URL to the frontend origin when
-it is not http://localhost:5173. Never commit secret keys. Checkout session
-creation does not confirm payment or create an order; verify payment with a
-Stripe webhook before fulfilling an order or clearing the basket.
-
-PowerShell example (run the backend from the same terminal):
-    $env:STRIPE_SECRET_KEY = "sk_test_your_rotated_key"
-    $env:FRONTEND_URL = "http://localhost:5173"
+Put STRIPE_SECRET_KEY in the local config.py file and never commit that file.
+The backend accepts same-origin return URLs from the frontend request; it does
+not configure or construct frontend URLs. Checkout session creation does not
+confirm payment or create an order; verify payment with a Stripe webhook before
+fulfilling an order or clearing the basket.
