@@ -1,6 +1,7 @@
 
 import os
 import re
+import uuid
 import jwt
 
 from datetime import datetime, timedelta, timezone
@@ -8,6 +9,8 @@ from functools import wraps
 from urllib.parse import urlsplit
 
 from flask import Flask, request, jsonify, g
+from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.utils import secure_filename
 
 import database
 import config
@@ -16,12 +19,19 @@ import stripe_service
 
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 90 * 1024 * 1024
 JWT_SECRET = config.JWT_SECRET
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET variable is required")
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
+ALLOWED_IMAGE_EXTENSIONS = {".gif", ".jpeg", ".jpg", ".png", ".webp"}
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_upload_too_large(error):
+    return json_error("Request exceeds the 90 MB limit", 413)
 
 @app.before_request
 def before_request():
@@ -415,6 +425,7 @@ def list_items():
 @app.route("/api/basket", methods=["GET"])
 @require_auth
 def read_basket():
+    basket_entries = database.get_user_basket(g.current_user.id)
     return jsonify({
         "items": [
             {
@@ -423,8 +434,10 @@ def read_basket():
                 "price": entry.item.price,
                 "photo_path": entry.item.photo_path
             }
-            for entry in database.get_user_basket(g.current_user.id)
-        ]
+            for entry in basket_entries
+        ],
+        "item_count": database.count_basket_items(basket_entries),
+        "total_price": database.calculate_basket_total(basket_entries)
     })
 
 
@@ -607,6 +620,34 @@ def delete_item():
     return jsonify({
         "success": True
     })
+
+
+@app.route("/api/admin/upload", methods=["POST"])
+@require_admin
+def upload_item_photo():
+    uploaded_file = request.files.get("file")
+    if uploaded_file is None or not uploaded_file.filename:
+        return json_error("An image file is required")
+
+    filename = secure_filename(uploaded_file.filename)
+    extension = os.path.splitext(filename)[1].lower()
+    if extension not in ALLOWED_IMAGE_EXTENSIONS:
+        return json_error("Unsupported image file type")
+
+    stored_filename = f"{uuid.uuid4().hex}{extension}"
+    upload_folder = os.path.join(app.static_folder, "uploads")
+    try:
+        os.makedirs(upload_folder, exist_ok=True)
+        uploaded_file.save(os.path.join(upload_folder, stored_filename))
+    except OSError:
+        app.logger.exception("Could not save uploaded item photo")
+        return json_error("Could not save uploaded file", 500)
+
+    return jsonify({
+        "success": True,
+        "photo_path": f"/static/uploads/{stored_filename}"
+    }), 201
+
 
 @app.route("/api/item/read",methods=["GET"])
 @require_auth

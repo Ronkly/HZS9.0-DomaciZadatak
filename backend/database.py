@@ -379,6 +379,14 @@ def get_user_basket(user_id):
     )
 
 
+def count_basket_items(basket_entries):
+    return len(basket_entries)
+
+
+def calculate_basket_total(basket_entries):
+    return sum(entry.item.price for entry in basket_entries)
+
+
 def get_basket_item(user_id, item_id):
     return Basket.get_or_none(
         (Basket.user == user_id) &

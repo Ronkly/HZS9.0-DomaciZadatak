@@ -53,6 +53,12 @@ Api endpoints backend implements:
 
     DELETE /api/admin/item/delete //requireadmin
 
+    POST   /api/admin/upload //requireadmin
+        <-multipart/form-data: file=<image file>
+        ->json keys: success:bool, photo_path:str
+        // Accepts .gif, .jpeg, .jpg, .png, and .webp files; request size is limited to 90 MB.
+        // The returned photo_path can be sent as photo_path when creating or updating an item.
+
     GET    /api/item/read   
         <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
@@ -61,7 +67,9 @@ Api endpoints backend implements:
         ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
 
     GET    /api/basket //requirejwt
-        ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
+        ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}], item_count:int, total_price:float
+        // item_count includes every basket entry, including repeated products.
+        // total_price is the sum of current database prices for all basket entries.
 
     POST   /api/basket/add //requirejwt
         <-json keys: item_id:int
