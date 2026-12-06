@@ -5,7 +5,7 @@ import "./index.css";
 import { BasketProvider } from "./Store.jsx";
 import App from "./App.jsx";
 import Korpa from "./Korpa.jsx";
-import Korisnici from "./Korisnici.jsx";
+// import Korisnici from "./Korisnici.jsx";
 import Prijava from "./Prijava.jsx";
 import Registracija from "./Registracija.jsx";
 
@@ -16,7 +16,7 @@ createRoot(document.getElementById("root")).render(
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/korpa" element={<Korpa />} />
-          <Route path="/korisnici" element={<Korisnici />} />
+          {/* <Route path="/korisnici" element={<Korisnici />} /> */}
           <Route path="/prijava" element={<Prijava />} />
           <Route path="/registracija" element={<Registracija />} />
           <Route path="*" element={<Navigate to="/" replace />} />
