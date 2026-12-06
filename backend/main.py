@@ -10,6 +10,7 @@ from flask import Flask, request, jsonify, g
 
 import database
 import config
+import stripe_service
 
 
 
@@ -321,7 +322,36 @@ def delete_user():
 
     return jsonify({"success": True})
 
+@app.route(
+    "/api/payment/create-checkout-session",
+    methods=["POST"]
+)
+@require_auth
+def create_checkout_session():
+    basket_entries = database.get_user_basket(g.current_user.id)
 
+    if not basket_entries:
+        return json_error("Basket is empty")
+
+    try:
+        session = stripe_service.create_checkout_session(
+            basket_entries=basket_entries,
+            user_id=g.current_user.id,
+            customer_email=g.current_user.email
+        )
+    except ValueError as error:
+        return json_error(str(error))
+    except stripe_service.StripeConfigurationError:
+        app.logger.exception("Stripe is not configured")
+        return json_error("Payment service is not configured", 503)
+    except stripe_service.StripeCheckoutError:
+        app.logger.exception("Could not create Stripe checkout session")
+        return json_error("Could not start checkout", 502)
+
+    return jsonify({
+        "success": True,
+        "checkout_url": session.url
+    }), 200
 
 
 

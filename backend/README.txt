@@ -57,9 +57,25 @@ Api endpoints backend implements:
         <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
 
+    POST   /api/payment/create-checkout-session //requirejwt
+        <-empty JSON object
+        ->json keys: success:bool, checkout_url:str
+        // Uses the authenticated user's basket and item prices from the database.
+        // Requires STRIPE_SECRET_KEY in the backend environment.
+
 
 DataBase scheme:
     user: id,first_name,last_name, email, password_hash
     item: item_id, name, price, photo_path
     basket: item_id, user_id
     order: order_id, user_id, date // in sql there is specified type for dates as i remember
+
+For local Stripe testing, set STRIPE_SECRET_KEY to a test-mode secret key in
+the backend process environment. Set FRONTEND_URL to the frontend origin when
+it is not http://localhost:5173. Never commit secret keys. Checkout session
+creation does not confirm payment or create an order; verify payment with a
+Stripe webhook before fulfilling an order or clearing the basket.
+
+PowerShell example (run the backend from the same terminal):
+    $env:STRIPE_SECRET_KEY = "sk_test_your_rotated_key"
+    $env:FRONTEND_URL = "http://localhost:5173"
