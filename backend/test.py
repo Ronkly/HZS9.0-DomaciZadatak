@@ -56,7 +56,11 @@ login()
 get_me()
 delete_user()
 
-print("CREATION AND DELETION TEST END")
+print("----------CREATION AND DELETION TEST END----------")
 
 register()
-login()
+register()
+delete_user()
+
+print("----------DUPLICATE REGISTRATION TEST END----------")
+

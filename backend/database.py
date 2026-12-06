@@ -1,18 +1,23 @@
-
-
 import os
 import hashlib
 import hmac
+from datetime import datetime
 
 from peewee import (
     Model,
     SqliteDatabase,
     AutoField,
     CharField,
+    IntegerField,
+    FloatField,
+    ForeignKeyField,
+    DateTimeField,
     IntegrityError
 )
 
+
 DATABASE_PATH = "database.db"
+
 db = SqliteDatabase(
     DATABASE_PATH,
     pragmas={
@@ -74,25 +79,71 @@ class BaseModel(Model):
     class Meta:
         database = db
 
+
 class User(BaseModel):
     id = AutoField()
+
     first_name = CharField(max_length=100)
     last_name = CharField(max_length=100)
+
     email = CharField(
         max_length=255,
         unique=True,
         index=True
     )
+
     password_hash = CharField(max_length=255)
 
+
+
+class Item(BaseModel):
+    item_id = AutoField()
+    name = CharField(max_length=150)
+    price = FloatField()
+    photo_path = CharField(max_length=500)
+
+class Basket(BaseModel):
+    id = AutoField()
+
+    item = ForeignKeyField(
+        Item,
+        backref="basket_entries",
+        on_delete="CASCADE"
+    )
+
+    user = ForeignKeyField(
+        User,
+        backref="basket_entries",
+        on_delete="CASCADE"
+    )
+
+    class Meta:
+        indexes = (
+            (("item", "user"), True),
+        )
+
+
+class Order(BaseModel):
+    order_id = AutoField()
+
+    user = ForeignKeyField(
+        User,
+        backref="orders",
+        on_delete="CASCADE"
+    )
+
+    date = DateTimeField(default=datetime.now)
 
 def initialize_database():
     try:
         db.connect(reuse_if_open=True)
+
         db.create_tables(
-            [User],
+            [User, Item, Basket, Order],
             safe=True
         )
+        create_user("admin", "admin", "admin@email.com", "admin")
+
     finally:
         if not db.is_closed():
             db.close()
@@ -107,22 +158,19 @@ def close_database():
     if not db.is_closed():
         db.close()
 
-
 def create_user(first_name, last_name, email, password):
     password_hash = generate_password_hash(password)
+
     try:
-        user = User.create(
+        return User.create(
             first_name=first_name,
             last_name=last_name,
             email=email.lower().strip(),
             password_hash=password_hash
         )
 
-        return user
-
     except IntegrityError:
         return None
-
 
 
 def get_user_by_email(email):
@@ -146,14 +194,8 @@ def verify_user_password(user, password):
         password
     )
 
-def update_user(
-    user_id,
-    first_name,
-    last_name,
-    email,
-    password=None
-):
 
+def update_user(user_id,first_name,last_name,email,password=None):
     user = get_user_by_id(user_id)
 
     if user is None:
@@ -183,8 +225,8 @@ def update_user(
     except IntegrityError:
         return False
 
-def delete_user(user_id):
 
+def delete_user(user_id):
     user = get_user_by_id(user_id)
 
     if user is None:
@@ -193,3 +235,171 @@ def delete_user(user_id):
     user.delete_instance()
 
     return True
+
+def create_item(name, price, photo_path):
+    try:
+        return Item.create(
+            name=name,
+            price=price,
+            photo_path=photo_path)
+
+    except IntegrityError:
+        return None
+
+
+def get_item_by_id(item_id):
+    return Item.get_or_none(
+        Item.item_id == item_id
+    )
+
+
+def get_all_items():
+    return list(
+        Item.select()
+    )
+
+
+def update_item(item_id, name, price, photo_path):
+    item = get_item_by_id(item_id)
+
+    if item is None:
+        return False
+
+    item.name = name
+    item.price = price
+    item.photo_path = photo_path
+
+    try:
+        item.save()
+        return True
+
+    except IntegrityError:
+        return False
+
+
+def delete_item(item_id):
+    item = get_item_by_id(item_id)
+
+    if item is None:
+        return False
+
+    item.delete_instance()
+
+    return True
+
+
+def add_to_basket(item_id, user_id):
+    item = get_item_by_id(item_id)
+    user = get_user_by_id(user_id)
+
+    if item is None or user is None:
+        return None
+
+    try:
+        return Basket.create(
+            item=item,
+            user=user
+        )
+
+    except IntegrityError:
+        return None
+
+
+def get_user_basket(user_id):
+    return list(
+        Basket.select(
+            Basket,
+            Item
+        )
+        .join(Item)
+        .where(Basket.user == user_id)
+    )
+
+
+def get_basket_item(user_id, item_id):
+    return Basket.get_or_none(
+        (Basket.user == user_id) &
+        (Basket.item == item_id)
+    )
+
+
+def remove_from_basket(user_id, item_id):
+    basket_entry = get_basket_item(
+        user_id,
+        item_id
+    )
+
+    if basket_entry is None:
+        return False
+
+    basket_entry.delete_instance()
+
+    return True
+
+
+def clear_basket(user_id):
+    return (
+        Basket.delete()
+        .where(Basket.user == user_id)
+        .execute()
+    )
+
+
+def create_order(user_id):
+    user = get_user_by_id(user_id)
+
+    if user is None:
+        return None
+
+    return Order.create(
+        user=user
+    )
+
+
+def get_order_by_id(order_id):
+    return Order.get_or_none(
+        Order.order_id == order_id
+    )
+
+
+def get_user_orders(user_id):
+    return list(
+        Order.select()
+        .where(Order.user == user_id)
+        .order_by(Order.date.desc())
+    )
+
+
+def get_all_orders():
+    return list(
+        Order.select()
+        .order_by(Order.date.desc())
+    )
+
+
+def update_order_date(order_id, new_date):
+    order = get_order_by_id(order_id)
+
+    if order is None:
+        return False
+
+    order.date = new_date
+    order.save()
+
+    return True
+
+
+def delete_order(order_id):
+    order = get_order_by_id(order_id)
+
+    if order is None:
+        return False
+
+    order.delete_instance()
+
+    return True
+
+
+
+if __name__ == "__main__":
+    initialize_database()

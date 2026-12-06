@@ -1,7 +1,17 @@
-DICTIONARY
-requirejwt = requires bearer jwt token authorization header
+DICTIONARY:
+    requirejwt = requires bearer jwt token authorization header
 
-Backend handles requests only on specific routes to make proxy (like nginx) handle different frontend and backend *services*
+DataBase scheme:
+    user: id,first_name,last_name, email, password_hash
+    item: item_id, name, price, photo_path
+    basket: item_id, user_id
+    order: order_id, user_id, date // in sql there is specified type for dates as i remember
+
+Meta:
+    Backend handles requests only on specific routes to make proxy (like nginx) handle different frontend and backend *services*
+    On the service start, the database with admin user is created. Credentials are admin@email.com ; admin
+                                                                                      ^                ^
+                                                                                     email            password
 
 Routes the backend handles:
     /api/*              // for api endpoints
