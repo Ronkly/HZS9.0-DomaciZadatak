@@ -184,13 +184,13 @@ def remove_basket_item(item_id:int):
     return remove_response
 
 print("----------ITEM CREATION TEST START----------")
-created_item = create_item()
+create_item()
 print("----------ITEM CREATION TEST END----------\n\n")
 
 items_response = list_items()
 item_id = None
 if items_response.status_code == 200:
-    for item in items_response.json().get("items", []):
+    for item in reversed(items_response.json().get("items", [])):
         if item.get("name") == "marathon tshirt":
             item_id = item["item_id"]
             break
