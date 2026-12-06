@@ -137,6 +137,21 @@ def require_auth(func):
 
     return wrapper
 
+def require_admin(func):
+    @wraps(func)
+    @require_auth
+    def wrapper(*args, **kwargs):
+
+        if not g.current_user.admin:
+            return json_error(
+                "Administrator privileges required",
+                403
+            )
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
 @app.route("/api/user/register",methods=["POST"])
 def register():
     data = get_json()
@@ -296,7 +311,6 @@ def edit_user():
 )
 @require_auth
 def delete_user():
-
     success = database.delete_user(g.current_user.id)
 
     if not success:
@@ -309,8 +323,173 @@ def delete_user():
 
 
 
-if __name__ == "__main__":
 
+
+
+@app.route("/api/admin/item/create",methods=["POST"])
+@require_admin
+def create_item():
+
+    data = get_json()
+
+    if data is None:
+        return json_error("Expected JSON object")
+
+    required = [
+        "name",
+        "price",
+        "photo_path"
+    ]
+
+    if not all(key in data for key in required):
+        return json_error("Missing required fields")
+
+    name = data["name"]
+    price = data["price"]
+    photo_path = data["photo_path"]
+
+    if not isinstance(name, str):
+        return json_error("Name must be a string")
+
+    if not isinstance(photo_path, str):
+        return json_error("Photo path must be a string")
+
+    if not name.strip() or not photo_path.strip():
+        return json_error("Fields cannot be empty")
+
+    # Reject booleans as prices, despite bool being an int subclass.
+    if type(price) not in (int, float):
+        return json_error("Price must be a number")
+
+    if price < 0:
+        return json_error("Price cannot be negative")
+
+    item = database.create_item(
+        name.strip(),
+        price,
+        photo_path.strip()
+    )
+
+    if item is None:
+        return json_error(
+            "Could not create item",
+            500
+        )
+
+    return jsonify({
+        "success": True
+    }), 201
+
+
+@app.route("/api/admin/item/update",methods=["PUT"])
+@require_admin
+def update_item():
+
+    data = get_json()
+
+    if data is None:
+        return json_error("Expected JSON object")
+
+    required = [
+        "item_id",
+        "name",
+        "price",
+        "photo_path"
+    ]
+
+    if not all(key in data for key in required):
+        return json_error("Missing required fields")
+
+    item_id = data["item_id"]
+    name = data["name"]
+    price = data["price"]
+    photo_path = data["photo_path"]
+
+    if type(item_id) is not int or item_id <= 0:
+        return json_error("Invalid item ID")
+
+    if not isinstance(name, str):
+        return json_error("Name must be a string")
+
+    if not isinstance(photo_path, str):
+        return json_error("Photo path must be a string")
+
+    if not name.strip() or not photo_path.strip():
+        return json_error("Fields cannot be empty")
+
+    if type(price) not in (int, float):
+        return json_error("Price must be a number")
+
+    if price < 0:
+        return json_error("Price cannot be negative")
+
+    success = database.update_item(
+        item_id,
+        name.strip(),
+        price,
+        photo_path.strip()
+    )
+
+    if not success:
+        return json_error(
+            "Item not found or could not be updated",
+            404
+        )
+
+    return jsonify({
+        "success": True
+    })
+
+
+@app.route("/api/admin/item/delete",methods=["DELETE"])
+@require_admin
+def delete_item():
+    data = get_json()
+
+    if data is None:
+        return json_error("Expected JSON object")
+
+    item_id = data.get("item_id")
+
+    if type(item_id) is not int or item_id <= 0:
+        return json_error("Invalid item ID")
+
+    success = database.delete_item(item_id)
+
+    if not success:
+        return json_error(
+            "Item not found or could not be deleted",
+            404
+        )
+
+    return jsonify({
+        "success": True
+    })
+
+@app.route("/api/item/read",methods=["GET"])
+@require_auth
+def read_item():
+    data = get_json()
+    item_id = data.get("item_id")
+
+    if item_id is None or item_id <= 0:
+        return json_error("Invalid item ID")
+
+    item = database.get_item_by_id(item_id)
+
+    if item is None:
+        return json_error(
+            "Item not found",
+            404
+        )
+
+    return jsonify({
+        "name": item.name,
+        "price": item.price,
+        "photo_path": item.photo_path
+    })
+
+if __name__ == "__main__":
     database.initialize_database()
 
     app.run(

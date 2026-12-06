@@ -1,3 +1,4 @@
+
 import os
 import hashlib
 import hmac
@@ -8,11 +9,11 @@ from peewee import (
     SqliteDatabase,
     AutoField,
     CharField,
-    IntegerField,
     FloatField,
     ForeignKeyField,
     DateTimeField,
-    IntegrityError
+    IntegrityError,
+    BooleanField
 )
 
 
@@ -94,13 +95,16 @@ class User(BaseModel):
 
     password_hash = CharField(max_length=255)
 
+    admin = BooleanField(default=False)
 
 
 class Item(BaseModel):
     item_id = AutoField()
+
     name = CharField(max_length=150)
     price = FloatField()
     photo_path = CharField(max_length=500)
+
 
 class Basket(BaseModel):
     id = AutoField()
@@ -125,7 +129,6 @@ class Basket(BaseModel):
 
 class Order(BaseModel):
     order_id = AutoField()
-
     user = ForeignKeyField(
         User,
         backref="orders",
@@ -133,6 +136,8 @@ class Order(BaseModel):
     )
 
     date = DateTimeField(default=datetime.now)
+
+
 
 def initialize_database():
     try:
@@ -142,7 +147,18 @@ def initialize_database():
             [User, Item, Basket, Order],
             safe=True
         )
-        create_user("admin", "admin", "admin@email.com", "admin")
+
+        # Create the initial administrator account.
+        admin_user = get_user_by_email("admin@email.com")
+
+        if admin_user is None:
+            create_user(
+                "admin",
+                "admin",
+                "admin@email.com",
+                "admin",
+                admin=True
+            )
 
     finally:
         if not db.is_closed():
@@ -158,7 +174,10 @@ def close_database():
     if not db.is_closed():
         db.close()
 
-def create_user(first_name, last_name, email, password):
+
+
+def create_user(first_name, last_name, email, password, admin=False):
+
     password_hash = generate_password_hash(password)
 
     try:
@@ -166,7 +185,8 @@ def create_user(first_name, last_name, email, password):
             first_name=first_name,
             last_name=last_name,
             email=email.lower().strip(),
-            password_hash=password_hash
+            password_hash=password_hash,
+            admin=admin
         )
 
     except IntegrityError:
@@ -195,7 +215,14 @@ def verify_user_password(user, password):
     )
 
 
-def update_user(user_id,first_name,last_name,email,password=None):
+def is_admin(user):
+    if user is None:
+        return False
+
+    return user.admin
+
+
+def update_user(user_id, first_name, last_name, email, password=None, admin=None):
     user = get_user_by_id(user_id)
 
     if user is None:
@@ -218,12 +245,44 @@ def update_user(user_id,first_name,last_name,email,password=None):
     if password:
         user.password_hash = generate_password_hash(password)
 
+    # Only change administrator status when explicitly provided.
+    if admin is not None:
+        user.admin = admin
+
     try:
         user.save()
         return True
 
     except IntegrityError:
         return False
+
+
+def update_user_admin_status(user_id, admin):
+    user = get_user_by_id(user_id)
+
+    if user is None:
+        return False
+
+    user.admin = bool(admin)
+
+    try:
+        user.save()
+        return True
+
+    except IntegrityError:
+        return False
+
+
+def get_all_users():
+    return list(
+        User.select()
+    )
+
+
+def get_all_admins():
+    return list(
+        User.select().where(User.admin == True)
+    )
 
 
 def delete_user(user_id):
@@ -241,7 +300,8 @@ def create_item(name, price, photo_path):
         return Item.create(
             name=name,
             price=price,
-            photo_path=photo_path)
+            photo_path=photo_path
+        )
 
     except IntegrityError:
         return None
@@ -286,7 +346,6 @@ def delete_item(item_id):
     item.delete_instance()
 
     return True
-
 
 def add_to_basket(item_id, user_id):
     item = get_item_by_id(item_id)
@@ -344,7 +403,6 @@ def clear_basket(user_id):
         .execute()
     )
 
-
 def create_order(user_id):
     user = get_user_by_id(user_id)
 
@@ -398,7 +456,6 @@ def delete_order(order_id):
     order.delete_instance()
 
     return True
-
 
 
 if __name__ == "__main__":
