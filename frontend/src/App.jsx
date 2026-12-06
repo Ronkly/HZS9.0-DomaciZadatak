@@ -1,23 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
-
-const items = [
-  { item_id: 1, name: 'BG Maraton majica 2027', price: 2490, photo_path: '/static/img/majica-2027.png' },
-  { item_id: 2, name: 'Muehova duks', price: 4990, photo_path: '/static/img/duks-mueh.png' },
-  { item_id: 3, name: 'Trkačka kapa', price: 1790, photo_path: '/static/img/kapa.png' },
-  { item_id: 4, name: 'Trkačke čarape', price: 990, photo_path: '/static/img/carape.png' },
-  { item_id: 5, name: 'BG flašica 750 ml', price: 1290, photo_path: '/static/img/flasica-750.png' },
-  { item_id: 6, name: 'Pojas za startni broj', price: 690, photo_path: '/static/img/pojas.png' },
-  { item_id: 7, name: 'Medalja replika 2026', price: 990, photo_path: '/static/img/medalja-2026.png' },
-  { item_id: 8, name: 'Senf', price: 1490, photo_path: '/static/img/senf.png' },
-  { item_id: 9, name: 'Poster ruta Beograd', price: 890, photo_path: '/static/img/poster-ruta.png' },
-]
+import { getCheckoutReturnInfo } from './stripe'
+import './styles/store.css'
 
 function App() {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('default')
-  const { entries, addItem, removeItem } = useBasket()
+  const [payment, setPayment] = useState(() => getCheckoutReturnInfo())
+  const handledPayment = useRef(false)
+  const navigate = useNavigate()
+  const { entries, items, addItem, removeItem, clearBasket, notify } = useBasket()
+
+  useEffect(() => {
+    if (handledPayment.current || !payment) return
+    handledPayment.current = true
+    if (payment.status === 'success_redirect') {
+      clearBasket(true)
+      notify('Plaćanje uspešno. Hvala na kupovini!')
+    } else {
+      notify('Plaćanje je otkazano. Korpa je sačuvana.')
+    }
+  }, [payment])
+
+  const dismissPayment = () => {
+    setPayment(null)
+    navigate('/', { replace: true })
+  }
 
   const needle = query.trim().toLowerCase()
   const visible = items
@@ -36,6 +46,20 @@ function App() {
 
   return (
     <Layout>
+      {payment && (
+        <div
+          className={`payment-banner ${payment.status === 'success_redirect' ? 'ok' : 'warn'}`}
+          role="status"
+        >
+          <span>
+            {payment.status === 'success_redirect'
+              ? `Plaćanje uspešno. Stripe sesija: ${payment.sessionId || 'nepoznata'}.`
+              : 'Plaćanje je otkazano. Korpa je sačuvana.'}
+          </span>
+          <button className="banner-close" type="button" onClick={dismissPayment}>Zatvori</button>
+        </div>
+      )}
+
       <section className="section-bar" aria-labelledby="shop-title">
         <h1 id="shop-title">Prodavnica</h1>
         <span className="micro">{plural(visible.length, 'artikal', 'artikla', 'artikala')}</span>

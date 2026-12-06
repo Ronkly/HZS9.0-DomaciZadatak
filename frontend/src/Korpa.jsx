@@ -2,10 +2,44 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
+import { syncBasket } from './api/api'
+import { redirectToStripeCheckout } from './stripe'
+import './styles/cart.css'
 
 export default function Korpa() {
-  const { entries, count, total, removeItem, clearBasket } = useBasket()
+  const { entries, count, total, removeItem, clearBasket, session, notify } = useBasket()
   const [status, setStatus] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const startCheckout = async () => {
+    if (!session) {
+      setStatus({ tone: 'bad', text: 'Prijavi se da bi nastavio na plaćanje.', link: true })
+      return
+    }
+    if (session.local) {
+      setStatus({
+        tone: 'info',
+        text: 'Lokalna sesija: Stripe checkout zahteva backend i serversku prijavu. Za demo možeš simulirati plaćanje.',
+        simulate: true,
+      })
+      return
+    }
+    setBusy(true)
+    setStatus(null)
+    try {
+      await syncBasket(session.token, entries)
+      await redirectToStripeCheckout({ token: session.token })
+    } catch (error) {
+      setStatus({ tone: 'bad', text: error.message })
+      setBusy(false)
+    }
+  }
+
+  const simulatePayment = () => {
+    clearBasket(true)
+    setStatus(null)
+    notify('Lokalna simulacija: plaćanje uspešno, korpa je ispražnjena.')
+  }
 
   return (
     <Layout>
@@ -47,24 +81,34 @@ export default function Korpa() {
             <div className="korpa-total">
               <span className="micro">Ukupno</span>
               <strong className="price">{formatPrice(total)} RSD</strong>
+              <span className="micro">Plaćanje: Stripe Checkout (EUR)</span>
             </div>
             <div className="korpa-actions">
-              <button className="button button-outline" type="button" onClick={clearBasket}>
+              <button className="button button-outline" type="button" onClick={() => clearBasket()}>
                 Isprazni korpu
               </button>
               <button
                 className="button button-red"
                 type="button"
-                onClick={() => setStatus({
-                  tone: 'info',
-                  text: 'Plaćanje još nije povezano: Stripe merge je u toku.',
-                })}
+                disabled={busy}
+                onClick={startCheckout}
               >
-                Nastavi na plaćanje
+                {busy ? 'Otvaram Stripe…' : 'Nastavi na plaćanje'}
               </button>
             </div>
             {status && (
-              <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>
+              <p className={`auth-status ${status.tone}`} role="status">
+                {status.text}
+                {status.link && <> <Link className="auth-link" to="/prijava">Prijavi se</Link></>}
+                {status.simulate && (
+                  <>
+                    {' '}
+                    <button className="auth-link" type="button" onClick={simulatePayment}>
+                      Simuliraj uspešno plaćanje
+                    </button>
+                  </>
+                )}
+              </p>
             )}
           </div>
         </>
