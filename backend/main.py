@@ -650,7 +650,6 @@ def upload_item_photo():
 
 
 @app.route("/api/item/read",methods=["GET"])
-@require_auth
 def read_item():
     data = get_json()
     item_id = data.get("item_id")
