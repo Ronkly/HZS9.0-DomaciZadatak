@@ -2,37 +2,22 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
-import { syncBasket } from './api/api'
-import { redirectToStripeCheckout } from './stripe'
 import './styles/cart.css'
 
 export default function Korpa() {
   const { entries, count, total, removeItem, clearBasket, session, notify } = useBasket()
   const [status, setStatus] = useState(null)
-  const [busy, setBusy] = useState(false)
 
-  const startCheckout = async () => {
+  const startCheckout = () => {
     if (!session) {
       setStatus({ tone: 'bad', text: 'Prijavi se da bi nastavio na plaćanje.', link: true })
       return
     }
-    if (session.local) {
-      setStatus({
-        tone: 'info',
-        text: 'Lokalna sesija: Stripe checkout zahteva backend i serversku prijavu. Za demo možeš simulirati plaćanje.',
-        simulate: true,
-      })
-      return
-    }
-    setBusy(true)
-    setStatus(null)
-    try {
-      await syncBasket(session.token, entries)
-      await redirectToStripeCheckout({ token: session.token })
-    } catch (error) {
-      setStatus({ tone: 'bad', text: error.message })
-      setBusy(false)
-    }
+    setStatus({
+      tone: 'info',
+      text: 'Backend nije povezan. Ovo je lokalna demo verzija; plaćanje se neće stvarno izvršiti.',
+      simulate: true,
+    })
   }
 
   const simulatePayment = () => {
@@ -81,7 +66,7 @@ export default function Korpa() {
             <div className="korpa-total">
               <span className="micro">Ukupno</span>
               <strong className="price">{formatPrice(total)} RSD</strong>
-              <span className="micro">Plaćanje: Stripe Checkout (EUR)</span>
+              <span className="micro">Plaćanje: lokalna demo-simulacija</span>
             </div>
             <div className="korpa-actions">
               <button className="button button-outline" type="button" onClick={() => clearBasket()}>
@@ -90,10 +75,9 @@ export default function Korpa() {
               <button
                 className="button button-red"
                 type="button"
-                disabled={busy}
                 onClick={startCheckout}
               >
-                {busy ? 'Otvaram Stripe…' : 'Nastavi na plaćanje'}
+                Nastavi na plaćanje
               </button>
             </div>
             {status && (
