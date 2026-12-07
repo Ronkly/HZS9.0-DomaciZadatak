@@ -5,6 +5,7 @@ import { getApiErrorMessage } from './api/client'
 import { adminApi } from './api/adminApi'
 import { itemApi } from './api/itemApi'
 import itemIcon from './Assets/Artikal.webp'
+import closeIcon from './Assets/close-x.svg'
 import searchIcon from './Assets/search-button.svg'
 import './styles/articles.css'
 import './styles/auth.css'
@@ -377,8 +378,14 @@ function Artikli() {
               <h2>
                 {drawer.mode === 'view' ? 'Detalji' : drawer.mode === 'edit' ? 'Izmena' : 'Novi artikal'}
               </h2>
-              <button className="drawer-close" type="button" onClick={() => setDrawer(null)} disabled={mutating || uploadingImage}>
-                .ico-zatvori
+              <button
+                className="drawer-close"
+                type="button"
+                onClick={() => setDrawer(null)}
+                disabled={mutating || uploadingImage}
+                aria-label="Zatvori"
+              >
+                <img src={closeIcon} alt="" aria-hidden="true" />
               </button>
             </div>
 
