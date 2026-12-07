@@ -113,12 +113,10 @@ def update_item(item_id:int, name:str="marathon tshirt", price:float=50,photo_pa
 
 def get_item(item_id:int):
     global jwt
-    get_response = send_request(
-        "GET",
-        url,
-        f"api/item/read",
-        {"item_id": item_id},
-        {"Authorization": f"Bearer {jwt}"}
+    get_response = requests.get(
+        url + "api/item/read",
+        params={"item_id": item_id},
+        headers={"Authorization": f"Bearer {jwt}"}
     )
     print(get_response.status_code, get_response.text, " // GET ITEM")
     return get_response
@@ -152,8 +150,8 @@ def read_basket():
     basket_response = send_request(
         "GET",
         url,
-        "api/basket",
-        {},
+        "api/basket/read",
+        None,
         {"Authorization": f"Bearer {jwt}"}
     )
     print(basket_response.status_code, basket_response.text, " // READ BASKET")

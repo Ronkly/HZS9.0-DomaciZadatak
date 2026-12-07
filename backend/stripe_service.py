@@ -1,7 +1,13 @@
+import os
 from decimal import Decimal, ROUND_HALF_UP
+from types import SimpleNamespace
 
 import stripe
-import config
+
+try:
+    import config
+except ImportError:
+    config = SimpleNamespace(STRIPE_SECRET_KEY="")
 
 
 class StripeConfigurationError(RuntimeError):
@@ -19,7 +25,10 @@ def create_checkout_session(
     success_url,
     cancel_url
 ):
-    secret_key = config.STRIPE_SECRET_KEY
+    secret_key = (
+        getattr(config, "STRIPE_SECRET_KEY", "")
+        or os.environ.get("STRIPE_SECRET_KEY", "")
+    )
     if not secret_key:
         raise StripeConfigurationError(
             "STRIPE_SECRET_KEY is required in config.py"

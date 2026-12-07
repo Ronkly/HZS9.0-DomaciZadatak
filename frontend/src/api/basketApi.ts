@@ -1,22 +1,28 @@
-import axios from "axios";
-
-const API_URL = "/api/basket/";
+import { apiClient, authConfig } from "./client";
+import type { Item } from "./itemApi";
 
 export const basketApi = {
     read: async (jwt: string): Promise<{
-        items: {item_id: number; name: string; price: number; photo_path: string}[];
+        items: Item[];
         item_count: number;
         total_price: number;
     }> => {
-        const res = await axios.get(API_URL + "read", {headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+        const res = await apiClient.get("/basket/read", authConfig(jwt));
         return res.data;
     },
-    add: async (item_id: number, jwt: string): Promise<{success: boolean}> => {
-        const res = await axios.post(API_URL + "add", {item_id}, {headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+    add: async (item_id: number, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.post("/basket/add", { item_id }, authConfig(jwt));
         return res.data;
     },
-    remove: async (item_id: number, jwt: string): Promise<{success: boolean}> => {
-        const res = await axios.delete(API_URL + "remove", {data: {item_id}, headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+    remove: async (item_id: number, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.delete("/basket/remove", { ...authConfig(jwt), data: { item_id } });
         return res.data;
-    }
+    },
+    clear: async (jwt: string): Promise<{ success: boolean }> => {
+        const { items } = await basketApi.read(jwt);
+        for (const item of items) {
+            await basketApi.remove(item.item_id, jwt);
+        }
+        return { success: true };
+    },
 };

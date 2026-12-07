@@ -17,7 +17,8 @@ from peewee import (
 )
 
 
-DATABASE_PATH = "database.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_PATH = os.path.join(BASE_DIR, "database.db")
 
 db = SqliteDatabase(
     DATABASE_PATH,
@@ -384,7 +385,7 @@ def count_basket_items(basket_entries):
 
 
 def calculate_basket_total(basket_entries):
-    return sum(entry.item.price for entry in basket_entries)
+    return round(sum(entry.item.price for entry in basket_entries), 2)
 
 
 def get_basket_item(user_id, item_id):

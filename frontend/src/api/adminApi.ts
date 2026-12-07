@@ -1,18 +1,22 @@
-import axios from "axios";
-
-const API_URL = "/api/admin";
+import { apiClient, authConfig } from "./client";
 
 export const adminApi = {
-    itemCreate: async (itemData: {name: string; price: number; photo_path: string}, jwt: string): Promise<{success: boolean}> => {
-        const res = await axios.post(API_URL + "/item/create", itemData, {headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+    itemCreate: async (itemData: { name: string; price: number; photo_path: string }, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.post("/admin/item/create", itemData, authConfig(jwt));
         return res.data;
     },
-    itemUpdate: async (itemData: {item_id: number; name: string; price: number; photo_path: string}, jwt: string): Promise<{success: boolean}> => {
-        const res = await axios.put(API_URL + "/item/update", itemData, {headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+    itemUpdate: async (itemData: { item_id: number; name: string; price: number; photo_path: string }, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.put("/admin/item/update", itemData, authConfig(jwt));
         return res.data;
     },
-    itemDelete: async (item_id: number, jwt: string): Promise<{success: boolean}> => {
-        const res = await axios.delete(API_URL + "/item/delete", {data: {item_id}, headers: {"Authorization": `Bearer ${jwt}`}, withCredentials: true});
+    itemDelete: async (item_id: number, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.delete("/admin/item/delete", { ...authConfig(jwt), data: { item_id } });
         return res.data;
-    }
+    },
+    upload: async (file: File, jwt: string): Promise<{ success: boolean; filename: string }> => {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await apiClient.post("/admin/upload", formData, authConfig(jwt));
+        return res.data;
+    },
 };

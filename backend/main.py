@@ -1,4 +1,5 @@
 
+import math
 import os
 import re
 import uuid
@@ -6,6 +7,7 @@ import jwt
 
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from flask import Flask, request, jsonify, g, send_from_directory
@@ -13,20 +15,27 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 import database
-import config
 import stripe_service
 
+try:
+    import config
+except ImportError:
+    config = SimpleNamespace(JWT_SECRET="", STRIPE_SECRET_KEY="")
 
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 90 * 1024 * 1024
-JWT_SECRET = config.JWT_SECRET
+JWT_SECRET = (
+    getattr(config, "JWT_SECRET", "")
+    or os.environ.get("JWT_SECRET", "")
+)
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET variable is required")
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 ALLOWED_IMAGE_EXTENSIONS = {".gif", ".jpeg", ".jpg", ".png", ".webp"}
+_db_initialized = False
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -35,6 +44,10 @@ def handle_upload_too_large(error):
 
 @app.before_request
 def before_request():
+    global _db_initialized
+    if not _db_initialized:
+        database.initialize_database()
+        _db_initialized = True
 
     database.connect_database()
 
@@ -287,7 +300,8 @@ def get_me():
     return jsonify({
         "first_name": user.first_name,
         "last_name": user.last_name,
-        "email": user.email
+        "email": user.email,
+        "admin": bool(user.admin)
     })
 
 @app.route("/api/user/edit",methods=["PUT"])
@@ -512,8 +526,8 @@ def create_item():
     if not name.strip() or not photo_path.strip():
         return json_error("Fields cannot be empty")
 
-    # Reject booleans as prices, despite bool being an int subclass.
-    if type(price) not in (int, float):
+    # Reject booleans and non-finite numbers as prices, despite bool being an int subclass.
+    if type(price) not in (int, float) or not math.isfinite(price):
         return json_error("Price must be a number")
 
     if price < 0:
@@ -572,7 +586,7 @@ def update_item():
     if not name.strip() or not photo_path.strip():
         return json_error("Fields cannot be empty")
 
-    if type(price) not in (int, float):
+    if type(price) not in (int, float) or not math.isfinite(price):
         return json_error("Price must be a number")
 
     if price < 0:
@@ -654,12 +668,32 @@ def get_uploaded_file(filename):
     upload_folder = os.path.join(app.static_folder, "uploads")
     return send_from_directory(upload_folder, filename)
 
-@app.route("/api/item/read",methods=["GET"])
-def read_item():
-    data = get_json()
-    item_id = data.get("item_id")
+def parse_positive_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value > 0 else None
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            return None
+        try:
+            parsed = int(stripped)
+        except ValueError:
+            return None
+        return parsed if parsed > 0 else None
+    return None
 
-    if item_id is None or item_id <= 0:
+
+@app.route("/api/item/read", methods=["GET"])
+def read_item():
+    raw_item_id = request.args.get("item_id")
+    if raw_item_id is None:
+        data = get_json()
+        raw_item_id = data.get("item_id") if data is not None else None
+
+    item_id = parse_positive_int(raw_item_id)
+    if item_id is None:
         return json_error("Invalid item ID")
 
     item = database.get_item_by_id(item_id)

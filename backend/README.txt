@@ -28,7 +28,7 @@ Api endpoints backend implements:
 
     GET    /api/user/me       //read  && requirejwt
         <-empty json //{}
-        ->json keys: first_name:str, last_name:str, email:str
+        ->json keys: first_name:str, last_name:str, email:str, admin:bool
 
     PUT    /api/user/edit     //update && requirejwt
         <-json keys: first_name:str, last_name:str, email:str, password:str
@@ -57,7 +57,7 @@ Api endpoints backend implements:
         <-multipart/form-data: file=<image file>
         ->json keys: success:bool, filename:str
         // Accepts .gif, .jpeg, .jpg, .png, and .webp files; request size is limited to 90 MB.
-        // The returned photo_path can be sent as photo_path when creating or updating an item.
+        // The returned filename can be sent as photo_path (or /api/static/uploads/<filename>) when creating or updating an item.
 
     GET    /api/static/uploads/{photo_name}
         <-anything
@@ -65,7 +65,7 @@ Api endpoints backend implements:
         
 
     GET    /api/item/read   
-        <-json keys: item_id:int
+        <-query param: item_id:int (or json keys: item_id:int)
         ->json keys: name:str, price:float, photo_path:str
 
     GET    /api/item/list
