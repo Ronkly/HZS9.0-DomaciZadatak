@@ -4,6 +4,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, "database.db")
 JWT_SECRET = ""
 STRIPE_SECRET_KEY = ""
+FRONTEND_URL = "http://localhost:5173"
 TELEGRAM_BOT_TOKEN="" #Bot token, which will send you the order's content
 TELEGRAM_USER_ID  ="" #Your telegram user id
 BASE_URL = "http://localhost:5000/"

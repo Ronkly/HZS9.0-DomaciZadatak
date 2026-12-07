@@ -241,24 +241,45 @@ class BackendApiTests(unittest.TestCase):
         self.assertEqual(basket["total_price"], 39.98)
 
         with patch.object(
+            main.config,
+            "FRONTEND_URL",
+            "https://shop.example/checkout",
+            create=True
+        ):
+            invalid_frontend_url = self.client.post(
+                "/api/payment/create-checkout-session",
+                headers=user_headers
+            )
+            self.assertEqual(invalid_frontend_url.status_code, 503)
+
+        with patch.object(
             main.stripe_service.config,
             "STRIPE_SECRET_KEY",
             "sk_test_placeholder",
+            create=True
+        ), patch.object(
+            main.config,
+            "FRONTEND_URL",
+            "http://localhost:5173",
             create=True
         ), patch("stripe_service.stripe.checkout.Session.create") as create_session:
             create_session.return_value = SimpleNamespace(url="https://checkout.stripe.com/c/pay/test")
             checkout = self.client.post(
                 "/api/payment/create-checkout-session",
-                headers={**user_headers, "Origin": "http://localhost:5173"},
-                json={
-                    "success_url": "http://localhost:5173/?payment=success",
-                    "cancel_url": "http://localhost:5173/?payment=cancelled"
-                }
+                headers=user_headers
             )
             self.assertEqual(checkout.status_code, 200)
             self.assertEqual(
                 checkout.get_json(),
                 {"success": True, "checkout_url": "https://checkout.stripe.com/c/pay/test"}
+            )
+            self.assertEqual(
+                create_session.call_args.kwargs["success_url"],
+                "http://localhost:5173/?payment=success&session_id={CHECKOUT_SESSION_ID}"
+            )
+            self.assertEqual(
+                create_session.call_args.kwargs["cancel_url"],
+                "http://localhost:5173/?payment=cancelled"
             )
 
         checkout_session = SimpleNamespace(

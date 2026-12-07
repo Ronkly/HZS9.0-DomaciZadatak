@@ -7,7 +7,6 @@ import jwt
 
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-from types import SimpleNamespace
 from urllib.parse import urlsplit
 import requests
 
@@ -76,27 +75,39 @@ def send_telegram_order_data(basket_entries, user):
                 f"\nTotal: ${database.calculate_basket_total(basket_entries):.2f}"
     })
 
-def is_same_origin_url(url, origin):
-    if not isinstance(url, str) or not isinstance(origin, str):
-        return False
+def get_checkout_return_urls():
+    frontend_url = (
+        getattr(config, "FRONTEND_URL", "")
+        or os.environ.get("FRONTEND_URL", "")
+    )
+    if not isinstance(frontend_url, str) or not frontend_url.strip():
+        raise ValueError("FRONTEND_URL must be configured")
 
     try:
-        target = urlsplit(url)
-        request_origin = urlsplit(origin)
-    except ValueError:
-        return False
+        frontend_origin = urlsplit(frontend_url.strip())
+        port = frontend_origin.port
+    except ValueError as error:
+        raise ValueError(
+            "FRONTEND_URL must be an absolute HTTP(S) origin"
+        ) from error
 
+    if (
+        frontend_origin.scheme not in ("http", "https")
+        or not frontend_origin.netloc
+        or not frontend_origin.hostname
+        or frontend_origin.path not in ("", "/")
+        or frontend_origin.query
+        or frontend_origin.fragment
+        or frontend_origin.username is not None
+        or frontend_origin.password is not None
+        or (port is not None and not 0 < port < 65536)
+    ):
+        raise ValueError("FRONTEND_URL must be an absolute HTTP(S) origin")
+
+    origin = f"{frontend_origin.scheme}://{frontend_origin.netloc}"
     return (
-        request_origin.scheme in ("http", "https")
-        and bool(request_origin.netloc)
-        and not request_origin.path
-        and not request_origin.query
-        and not request_origin.fragment
-        and target.scheme == request_origin.scheme
-        and target.netloc.lower() == request_origin.netloc.lower()
-        and target.username is None
-        and target.password is None
-        and not target.fragment
+        f"{origin}/?payment=success&session_id={{CHECKOUT_SESSION_ID}}",
+        f"{origin}/?payment=cancelled"
     )
 
 
@@ -416,20 +427,11 @@ def delete_user():
 )
 @require_auth
 def create_checkout_session():
-    data = get_json()
-    if data is None:
-        return json_error("Expected JSON object")
-
-    success_url = data.get("success_url")
-    cancel_url = data.get("cancel_url")
-    origin = request.headers.get("Origin")
-    if not (
-        is_same_origin_url(success_url, origin)
-        and is_same_origin_url(cancel_url, origin)
-    ):
-        return json_error(
-            "Checkout return URLs must match the request origin"
-        )
+    try:
+        success_url, cancel_url = get_checkout_return_urls()
+    except ValueError as error:
+        app.logger.error("Invalid checkout return URL configuration: %s", error)
+        return json_error("Payment return URLs are not configured", 503)
 
     basket_entries = database.get_user_basket(g.current_user.id)
 
