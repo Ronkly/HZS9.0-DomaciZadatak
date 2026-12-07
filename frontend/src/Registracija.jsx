@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { getApiErrorMessage } from './api/client'
 import { userApi } from './api/userApi'
@@ -13,8 +13,6 @@ const emptyForm = {
 }
 
 export default function Registracija() {
-  const { registerAccount, notify } = useBasket()
-  const navigate = useNavigate()
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -33,7 +31,6 @@ export default function Registracija() {
     event.preventDefault()
     const first = form.first_name.trim()
     const last = form.last_name.trim()
-    const email = form.email.trim().toLowerCase()
     if (!first || !last) {
       setStatus({ tone: 'bad', text: 'Ime i prezime ne mogu biti prazni.' })
       return
