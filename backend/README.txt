@@ -49,7 +49,7 @@ Api endpoints backend implements:
 
     POST   /api/admin/item/create //requireadmin
         <-json keys: name:str, price:int, photo_path:str
-        ->json keys: success:bool
+        ->json keys: success:bool, item_id:int
 
     PUT    /api/admin/item/update //requireadmin
         <-json keys: item_id: int, name:str, price:int, photo_path:str

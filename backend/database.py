@@ -21,11 +21,8 @@ from peewee import (
 try:
     import config
 except ImportError:
-    config = SimpleNamespace(
-        DATABASE_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)), "database.db"),
-        JWT_SECRET=os.environ.get("JWT_SECRET") or "dev-jwt-secret",
-        STRIPE_SECRET_KEY=""
-    )
+    print("---------- You should create config.py file according to config.py.example ----------")
+    os.exit()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = config.DATABASE_PATH
