@@ -435,17 +435,7 @@ function Artikli() {
                 </label>
 
                 <label className="auth-field">
-                  <span className="micro">Putanja slike</span>
-                  <input
-                    value={form.photo_path}
-                    onChange={update('photo_path')}
-                    placeholder="/static/img/majica-2027.png"
-                    required
-                  />
-                </label>
-
-                <label className="auth-field">
-                  <span className="micro">Ili izaberi sliku za otpremanje (GIF, JPEG, PNG, WebP; do 90 MB)</span>
+                  <span className="micro">Izaberi sliku za otpremanje (GIF, JPEG, PNG, WebP; do 90 MB)</span>
                   <input
                     ref={imageInputRef}
                     type="file"
