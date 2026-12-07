@@ -7,7 +7,6 @@ import basketIcon from './Assets/Korpa.webp'
 import { getApiErrorMessage } from './api/client'
 import { itemApi } from './api/itemApi'
 import { paymentApi } from './api/paymentApi'
-import { getCheckoutReturnUrls } from './stripe'
 
 export default function Korpa() {
   const { entries, count, total, removeItem, clearBasket, jwt, basketError } = useBasket()
@@ -23,8 +22,7 @@ export default function Korpa() {
     setCheckingOut(true)
     setStatus(null)
     try {
-      const { success_url, cancel_url } = getCheckoutReturnUrls()
-      const result = await paymentApi.createCheckoutSession(success_url, cancel_url, jwt)
+      const result = await paymentApi.createCheckoutSession(jwt)
       const checkoutUrl = new URL(result.checkout_url)
       if (checkoutUrl.protocol !== 'https:') {
         throw new Error('Stripe checkout URL must use HTTPS')
