@@ -316,7 +316,6 @@ def edit_user():
         "first_name",
         "last_name",
         "email",
-        "password"
     ]
     if not all(key in data for key in required):
         return json_error("Missing required fields")
@@ -324,10 +323,9 @@ def edit_user():
     first_name = data["first_name"]
     last_name = data["last_name"]
     email = data["email"]
-    password = data["password"]
     if not all(
         isinstance(value, str)
-        for value in [first_name,last_name,email,password]):
+        for value in [first_name,last_name,email]):
         return json_error("All fields must be strings")
 
     first_name = first_name.strip()
@@ -339,19 +337,57 @@ def edit_user():
     if not valid_email(email):
         return json_error("Invalid email address")
 
-    if password and len(password) < 8:
-        return json_error("Password must have at least 8 characters")
 
     success = database.update_user(
         user_id=g.current_user.id,
         first_name=first_name,
         last_name=last_name,
         email=email,
-        password=password or None
     )
 
     if not success:
         return json_error("Could not update user",409 )
+
+    return jsonify({"success": True})
+
+@app.route("/api/user/passedit",methods=["PUT"])
+@require_auth
+def edit_user_password():
+
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
+
+    required = [
+        "old_password",
+        "new_password"
+    ]
+    if not all(key in data for key in required):
+        return json_error("Missing required fields")
+
+    old_password = data["old_password"]
+    new_password = data["new_password"]
+    if not all(
+        isinstance(value, str)
+        for value in [old_password, new_password]):
+        return json_error("Password fields must be strings")
+
+    if len(new_password) < 8:
+        return json_error("New password must have at least 8 characters")
+
+    if not database.verify_user_password(g.current_user, old_password):
+        return json_error("Current password is incorrect")
+
+    success = database.update_user(
+        first_name=g.current_user.first_name,
+        last_name=g.current_user.last_name,
+        email=g.current_user.email,
+        password=new_password,
+        user_id=g.current_user.id
+    )
+
+    if not success:
+        return json_error("Could not update user", 409)
 
     return jsonify({"success": True})
 

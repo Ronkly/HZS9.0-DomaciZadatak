@@ -21,6 +21,7 @@ jwt      = ''
 url      = "http://127.0.0.1:5000/"
 email    = 'm'+os.urandom(8).hex()+"@gmail.com"
 password = os.urandom(32).hex()
+password_to_switch = os.urandom(32).hex()
 
 def register(lemail:str=None,lpassword:str=None):
     register_response =send_request("POST", url, "api/user/register", {
@@ -52,19 +53,47 @@ def delete_user():
     print(delete_response.status_code, delete_response.text, " // DELETE")
     return delete_response
 
+def edit_password(password:str,new_password:str):
+    edit_response =send_request("PUT", url, "api/user/passedit", {
+        "old_password": password,
+        "new_password": new_password}, {"Authorization": f"Bearer {jwt}"})
+    print(edit_response.status_code, edit_response.text, " // EDIT")
+    return edit_response
+
+def edit_user(first_name:str,last_name:str,email:str):
+    edit_response =send_request("PUT", url, "api/user/edit", {
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": email}, {"Authorization": f"Bearer {jwt}"})
+    print(edit_response.status_code, edit_response.text, " // EDIT")
+    return edit_response
+
 print("----------CREATION AND DELETION TEST START----------")
 register()
 login()
 get_me()
-delete_user()
+#delete_user()
 print("----------CREATION AND DELETION TEST END----------\n\n")
 
 print("----------BAD EMAIL REGISTRATION TEST START----------")
 register(os.urandom(8).hex(), os.urandom(32).hex())
 print("----------BAD EMAIL REGISTRATION TEST END----------\n\n")
 
+print("----------BAD PASSWORD EDIT TEST START----------")
+edit_password(os.urandom(32).hex(), os.urandom(32).hex())
+print("----------BAD PASSWORD EDIT TEST END----------\n\n")
+
+print("----------PASSWORD EDIT TEST START----------")
+edit_password(password, password_to_switch)
+print("----------PASSWORD EDIT TEST END----------\n\n")
+
+print("----------EDIT USER TEST START----------")
+edit_user("John", "Doe", email)
+get_me()
+print(f"Shoulde be John Doe {email}")
+print("----------EDIT USER TEST END----------\n\n")
+
 print("----------DUPLICATE REGISTRATION TEST START----------")
-register()
 register()
 delete_user()
 print("----------DUPLICATE REGISTRATION TEST END----------\n\n")
