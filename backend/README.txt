@@ -48,7 +48,7 @@ Api endpoints backend implements:
         ->json keys: success:bool
 
     PUT    /api/admin/item/update //requireadmin
-        <-json keys: name:str, price:int, photo_path:str
+        <-json keys: item_id: int, name:str, price:int, photo_path:str
         ->json keys: success:bool
 
     DELETE /api/admin/item/delete //requireadmin
@@ -68,10 +68,10 @@ Api endpoints backend implements:
         <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
 
-    GET    /api/item/list //requirejwt
+    GET    /api/item/list
         ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
 
-    GET    /api/basket //requirejwt
+    GET    /api/basket/read //requirejwt
         ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}], item_count:int, total_price:float
         // item_count includes every basket entry, including repeated products.
         // total_price is the sum of current database prices for all basket entries.

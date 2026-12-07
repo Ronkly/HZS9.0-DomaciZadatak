@@ -407,7 +407,6 @@ def create_checkout_session():
 
 
 @app.route("/api/item/list", methods=["GET"])
-@require_auth
 def list_items():
     return jsonify({
         "items": [
@@ -422,7 +421,8 @@ def list_items():
     })
 
 
-@app.route("/api/basket", methods=["GET"])
+
+@app.route("/api/basket/read", methods=["GET"])
 @require_auth
 def read_basket():
     basket_entries = database.get_user_basket(g.current_user.id)
