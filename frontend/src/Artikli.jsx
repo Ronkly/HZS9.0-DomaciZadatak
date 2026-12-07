@@ -5,6 +5,7 @@ import { getApiErrorMessage } from './api/client'
 import { adminApi } from './api/adminApi'
 import { itemApi } from './api/itemApi'
 import itemIcon from './Assets/Artikal.webp'
+import searchIcon from './Assets/search-button.svg'
 import './styles/articles.css'
 import './styles/auth.css'
 import './styles/admin-users.css'
@@ -238,7 +239,7 @@ function Artikli() {
 
       <div className="toolbar toolbar-admin" aria-label="Filteri artikala">
         <label className="search-field">
-          <span className="search-ico" aria-hidden="true">.ico-pretraga</span>
+          <img className="search-ico" src={searchIcon} alt="" aria-hidden="true" />
           <input
             type="search"
             placeholder="Pretraži artikle…"
@@ -316,7 +317,9 @@ function Artikli() {
         </div>
       ) : visible.length === 0 ? (
         <div className="empty-state">
-          <span className="empty-icon">.ico-pretraga</span>
+          <span className="empty-icon">
+            <img src={searchIcon} alt="" aria-hidden="true" width="22" height="22" />
+          </span>
           <p>Nema rezultata za „{query.trim()}“.</p>
           <button className="button button-dark" type="button" onClick={resetFilters}>
             Poništi filtere

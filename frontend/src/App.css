@@ -996,10 +996,9 @@ html { scrollbar-width: none; }
   position: absolute;
   top: 50%;
   left: 12px;
-  color: var(--gray-4);
-  font-family: var(--mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.06em;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
   transform: translateY(-50%);
 }
 
