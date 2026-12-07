@@ -95,7 +95,7 @@ Api endpoints backend implements:
         // Charges in RSD; Stripe converts funds to the account's settlement currency.
 
     POST   /api/payment/verify-checkout-session //requirejwt
-        <-json keys: session_id:str
+        <-json keys: session_id:str, user_address:str
         ->json keys: success:bool, payment_status:str, basket_cleared:bool
         // Verifies payment with Stripe and clears only the unchanged basket snapshot.
 
