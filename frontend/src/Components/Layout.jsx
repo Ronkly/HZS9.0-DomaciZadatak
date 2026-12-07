@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useBasket } from '../Store'
+import basketIcon from '../Assets/Korpa.webp'
+import activeBasketIcon from '../Assets/BelaKorpa.webp'
+import homeIcon from '../Assets/Kuca.webp'
+import activeHomeIcon from '../Assets/BelaKuca.webp'
+import articlesIcon from '../Assets/Artikal.webp'
+import activeArticlesIcon from '../Assets/BelaArtikal.webp'
+import accountIcon from '../Assets/Nalog.webp'
+import activeAccountIcon from '../Assets/BelaNalog.webp'
+import sideMenuOpenIcon from '../Assets/SideMenuOpen.webp'
+import sideMenuCloseIcon from '../Assets/SideMenuClose.webp'
 import '../styles/shared.css'
 import '../styles/layout.css'
 import '../styles/side-menu.css'
@@ -8,10 +18,10 @@ import '../styles/tab-menu.css'
 import '../styles/feedback.css'
 
 const navItems = [
-  { to: '/', label: 'Prodavnica', end: true },
-  { to: '/korpa', label: 'Korpa' },
-  { to: '/artikli', label: 'Artikli' },
-  { to: '/prijava', label: 'Nalog' },
+  { to: '/', label: 'Prodavnica', end: true, icon: homeIcon, activeIcon: activeHomeIcon },
+  { to: '/korpa', label: 'Korpa', icon: basketIcon, activeIcon: activeBasketIcon },
+  { to: '/artikli', label: 'Artikli', icon: articlesIcon, activeIcon: activeArticlesIcon },
+  { to: '/prijava', label: 'Nalog', icon: accountIcon, activeIcon: activeAccountIcon },
 ]
 
 function Layout({ children }) {
@@ -56,7 +66,12 @@ function Layout({ children }) {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {menuOpen ? '.ico-zatvori' : '.ico-meni'}
+              <img
+                className="menu-toggle-icon"
+                src={menuOpen ? sideMenuCloseIcon : sideMenuOpenIcon}
+                alt=""
+                aria-hidden="true"
+              />
             </button>
             {menuOpen && <span className="menu-title">Glavni meni</span>}
           </div>
@@ -69,11 +84,17 @@ function Layout({ children }) {
           <div className="header-right">
             {session && (
               <Link className="session-chip" to="/prijava">
-                .ico {session.user.first_name}
+                <img
+                  className="session-icon"
+                  src={activeAccountIcon}
+                  alt=""
+                  aria-hidden="true"
+                />
+                {session.user.first_name}
               </Link>
             )}
             <Link className="basket-button" to="/korpa">
-              .ico
+              <img className="basket-ico" src={basketIcon} alt="" aria-hidden="true" />
               Korpa
               {count > 0 && <span className="basket-count">{count}</span>}
             </Link>
@@ -96,10 +117,25 @@ function Layout({ children }) {
             end={item.end}
             className={({ isActive }) => `menu-item${isActive ? ' active' : ''}`}
           >
-            <span className="menu-ico">.ico</span>
-            {item.label}
+            {({ isActive }) => (
+              <>
+                {item.icon && (
+                  <img
+                    className="menu-ico"
+                    src={isActive ? item.activeIcon : item.icon}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                )}
+                {item.label}
+              </>
+            )}
           </NavLink>
         ))}
+        <footer className="menu-footer">
+          <p>© 2026 Belgrade Marathon Merch.</p>
+          <p>All rights reserved</p>
+        </footer>
       </aside>
 
       <main className="page">{children}</main>

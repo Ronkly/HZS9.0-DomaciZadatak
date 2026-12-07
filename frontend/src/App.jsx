@@ -65,7 +65,7 @@ function App() {
 
       <section className="section-bar" aria-labelledby="shop-title">
         <h1 id="shop-title">Prodavnica</h1>
-        <span className="micro">{plural(visible.length, 'artikal', 'artikla', 'artikala')}</span>
+        <span className="micro">Artikala: {visible.length}</span>
       </section>
 
       <div className="toolbar" aria-label="Filteri proizvoda">

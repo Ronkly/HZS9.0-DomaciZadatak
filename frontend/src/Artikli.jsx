@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Layout from './Components/Layout'
-import { formatPrice, plural, useBasket } from './Store'
+import { formatPrice, useBasket } from './Store'
 import './styles/articles.css'
 import './styles/auth.css'
 import './styles/admin-users.css'
@@ -99,7 +99,7 @@ function Artikli() {
     <Layout>
       <section className="section-bar" aria-labelledby="items-title">
         <h1 id="items-title">Artikli</h1>
-        <span className="micro">{plural(visible.length, 'artikal', 'artikla', 'artikala')}</span>
+        <span className="micro">Artikala: {visible.length}</span>
       </section>
 
       <div className="payment-banner info items-notice" role="status">
@@ -141,7 +141,7 @@ function Artikli() {
 
       {selected.length > 0 && (
         <div className="bulk-bar" role="status">
-          <span>{plural(selected.length, 'izabran', 'izabrana', 'izabrano')}</span>
+          <span>Izabrano: {selected.length}</span>
           <button
             className="button button-ghost button-small"
             type="button"

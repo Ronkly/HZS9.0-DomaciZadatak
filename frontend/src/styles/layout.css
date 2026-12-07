@@ -85,7 +85,8 @@
   font-weight: 600;
 }
 
-.basket-button svg {
+.basket-button svg,
+.basket-button .basket-ico {
   width: 17px;
   height: 17px;
 }
@@ -195,6 +196,9 @@ a.brand {
 }
 
 .session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
   color: var(--white);
@@ -205,6 +209,14 @@ a.brand {
   text-decoration: none;
 }
 
-.session-chip:hover {
+.session-chip:hover,
+.session-chip:focus-visible {
   background: var(--red);
+}
+
+.session-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  object-fit: contain;
 }
