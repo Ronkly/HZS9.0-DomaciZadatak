@@ -1,6 +1,7 @@
 
 import math
 import os
+import sys
 import re
 import uuid
 import jwt
@@ -21,7 +22,7 @@ try:
     import config
 except ImportError:
     print("---------- You should create config.py file according to config.py.example ----------")
-    os.exit()
+    sys.exit(1)
 
 
 app = Flask(__name__)

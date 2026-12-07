@@ -1,5 +1,6 @@
 
 import os
+import sys
 import hashlib
 import hmac
 from datetime import datetime
@@ -22,7 +23,7 @@ try:
     import config
 except ImportError:
     print("---------- You should create config.py file according to config.py.example ----------")
-    os.exit()
+    sys.exit(1)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = config.DATABASE_PATH
