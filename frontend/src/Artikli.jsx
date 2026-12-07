@@ -4,6 +4,7 @@ import { formatPrice, useBasket } from './Store'
 import { getApiErrorMessage } from './api/client'
 import { adminApi } from './api/adminApi'
 import { itemApi } from './api/itemApi'
+import itemIcon from './Assets/Artikal.webp'
 import './styles/articles.css'
 import './styles/auth.css'
 import './styles/admin-users.css'
@@ -307,7 +308,7 @@ function Artikli() {
         </div>
       ) : items.length === 0 ? (
         <div className="empty-state">
-          <span className="empty-icon">.png</span>
+          <img src={itemIcon} alt="" aria-hidden="true" width="50" height="50" />
           <p>Nema artikala u ponudi.</p>
           <button className="button button-red" type="button" onClick={openCreate}>
             Novi artikal
@@ -335,7 +336,7 @@ function Artikli() {
               <span className="item-thumb" title={item.photo_path}>
                 {item.photo_path
                   ? <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
-                  : '.png'}
+                  : <img src={itemIcon} alt="" aria-hidden="true" />}
               </span>
               <span className="item-info">
                 <strong>{item.name}</strong>
@@ -383,7 +384,7 @@ function Artikli() {
                 <div className="item-preview" title={drawerItem.photo_path}>
                   {drawerItem.photo_path
                     ? <img src={itemApi.getPhotoUrl(drawerItem.photo_path)} alt={drawerItem.name} />
-                    : '.png'}
+                    : <img src={itemIcon} alt="" aria-hidden="true" />}
                 </div>
                 <div className="view-row"><span className="micro">ID</span><span className="mono">#{drawerItem.item_id}</span></div>
                 <div className="view-row"><span className="micro">Naziv</span><span>{drawerItem.name}</span></div>
@@ -472,10 +473,10 @@ function Artikli() {
                   </div>
                 )}
 
-                <div className="item-preview" title={form.photo_path || '.png'}>
+                <div className="item-preview" title={form.photo_path || 'Slika artikla nije izabrana'}>
                   {form.photo_path
                     ? <img src={itemApi.getPhotoUrl(form.photo_path)} alt="Pregled slike artikla" />
-                    : '.png'}
+                    : <img src={itemIcon} alt="" aria-hidden="true" />}
                 </div>
 
                 {formError && <p className="auth-status bad" role="status">{formError}</p>}

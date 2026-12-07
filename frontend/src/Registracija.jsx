@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { getApiErrorMessage } from './api/client'
 import { userApi } from './api/userApi'
+import eyeOpenIcon from './Assets/eye-open-svgrepo-com.svg'
+import eyeCloseIcon from './Assets/eye-close-svgrepo-com.svg'
 
 const emptyForm = {
   first_name: '',
@@ -137,7 +139,13 @@ export default function Registracija() {
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((value) => !value)}
                 >
-                  {showPassword ? '.ico-otkriven' : '.ico-sakriven'}
+                  <img
+                    src={showPassword ? eyeOpenIcon : eyeCloseIcon}
+                    alt=""
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                  />
                 </button>
               </span>
             </label>
@@ -161,7 +169,13 @@ export default function Registracija() {
                   aria-pressed={showConfirm}
                   onClick={() => setShowConfirm((value) => !value)}
                 >
-                  {showConfirm ? '.ico-otkriven' : '.ico-sakriven'}
+                  <img
+                    src={showConfirm ? eyeOpenIcon : eyeCloseIcon}
+                    alt=""
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                  />
                 </button>
               </span>
               {confirmTyped && (
