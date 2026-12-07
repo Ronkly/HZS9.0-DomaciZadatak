@@ -6,6 +6,7 @@ import { BasketProvider, useBasket } from "./Store.jsx";
 import App from "./App.jsx";
 import Artikli from "./Artikli.jsx";
 import Korpa from "./Korpa.jsx";
+// import Korisnici from "./Korisnici.jsx";
 import Prijava from "./Prijava.jsx";
 import Registracija from "./Registracija.jsx";
 
@@ -22,6 +23,7 @@ createRoot(document.getElementById("root")).render(
           <Route path="/" element={<App />} />
           <Route path="/artikli" element={<AdminRoute><Artikli /></AdminRoute>} />
           <Route path="/korpa" element={<Korpa />} />
+          {/* <Route path="/korisnici" element={<Korisnici />} /> */}
           <Route path="/prijava" element={<Prijava />} />
           <Route path="/registracija" element={<Registracija />} />
           <Route path="*" element={<Navigate to="/" replace />} />

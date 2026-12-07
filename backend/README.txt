@@ -28,7 +28,7 @@ Api endpoints backend implements:
 
     GET    /api/user/me       //read  && requirejwt
         <-empty json //{}
-        ->json keys: first_name:str, last_name:str, email:str
+        ->json keys: first_name:str, last_name:str, email:str, admin:bool
 
     PUT    /api/user/edit     //update && requirejwt
         <-json keys: first_name:str, last_name:str, email:str, password:str
@@ -48,7 +48,7 @@ Api endpoints backend implements:
         ->json keys: success:bool
 
     PUT    /api/admin/item/update //requireadmin
-        <-json keys: name:str, price:int, photo_path:str
+        <-json keys: item_id: int, name:str, price:int, photo_path:str
         ->json keys: success:bool
 
     DELETE /api/admin/item/delete //requireadmin
@@ -57,7 +57,7 @@ Api endpoints backend implements:
         <-multipart/form-data: file=<image file>
         ->json keys: success:bool, filename:str
         // Accepts .gif, .jpeg, .jpg, .png, and .webp files; request size is limited to 90 MB.
-        // The returned photo_path can be sent as photo_path when creating or updating an item.
+        // The returned filename can be sent as photo_path (or /api/static/uploads/<filename>) when creating or updating an item.
 
     GET    /api/static/uploads/{photo_name}
         <-anything
@@ -68,10 +68,10 @@ Api endpoints backend implements:
         <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
 
-    GET    /api/item/list //requirejwt
+    GET    /api/item/list
         ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}]
 
-    GET    /api/basket //requirejwt
+    GET    /api/basket/read //requirejwt
         ->json keys: items:[{item_id:int, name:str, price:float, photo_path:str}], item_count:int, total_price:float
         // item_count includes every basket entry, including repeated products.
         // total_price is the sum of current database prices for all basket entries.

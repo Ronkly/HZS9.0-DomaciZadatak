@@ -1,6 +1,6 @@
-//Promeni će se posle za api, ovo je samo privremeno test fronta
-
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { basketApi } from './api/basketApi'
+import { getApiErrorMessage } from './api/client'
 
 const BasketContext = createContext(null)
 const SESSION_KEY = 'bm-session'
@@ -42,19 +42,8 @@ export function plural(n, one, few, many) {
 
 export function BasketProvider({ children }) {
   const [entries, setEntries] = useState([])
-  const [items, setItems] = useState(seedItems)
-  const [accounts, setAccounts] = useState(() => {
-    try {
-      const saved = localStorage.getItem(ACCOUNTS_KEY)
-      if (saved === null) return seedAccounts
-      const parsed = JSON.parse(saved)
-      if (Array.isArray(parsed)) return parsed
-      console.error('Sačuvani lokalni nalozi nisu ispravnog formata.')
-    } catch (error) {
-      console.error('Neuspešno učitavanje lokalnih naloga.', error)
-    }
-    return seedAccounts
-  })
+  const [jwt, setJwt] = useState(() => localStorage.getItem('jwt_token'))
+  const [basketError, setBasketError] = useState('')
   const [toasts, setToasts] = useState([])
   const [session, setSessionState] = useState(() => {
     try {
@@ -71,12 +60,24 @@ export function BasketProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts))
-    } catch (error) {
-      console.error('Neuspešno čuvanje lokalnih naloga.', error)
+    if (!jwt) return undefined
+
+    let cancelled = false
+    basketApi.read(jwt)
+      .then(({ items }) => {
+        if (!cancelled) {
+          setEntries(items)
+          setBasketError('')
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setBasketError(getApiErrorMessage(error))
+      })
+
+    return () => {
+      cancelled = true
     }
-  }, [accounts])
+  }, [jwt])
 
   const dismissToast = (id) => {
     const timer = timers.current.get(id)
@@ -103,95 +104,79 @@ export function BasketProvider({ children }) {
     setEntries((current) => current.filter((entry) => entry.item_id !== item_id))
   }
 
-  const addItem = (item) => {
+  const signIn = async (token) => {
+    const { items: savedItems } = await basketApi.read(token)
+    const savedIds = new Set(savedItems.map((item) => item.item_id))
+    for (const item of entries) {
+      if (!savedIds.has(item.item_id)) {
+        await basketApi.add(item.item_id, token)
+      }
+    }
+    const { items } = await basketApi.read(token)
+    localStorage.setItem('jwt_token', token)
+    setJwt(token)
+    setEntries(items)
+    setBasketError('')
+  }
+
+  const addItem = async (item) => {
     if (entries.some((entry) => entry.item_id === item.item_id)) {
       pushToast(`${item.name} je već u korpi.`)
       return false
     }
-    insert(item)
-    pushToast(`Dodato u korpu: ${item.name}`, () => extract(item.item_id))
+
+    if (jwt) {
+      try {
+        await basketApi.add(item.item_id, jwt)
+        setEntries((current) => (
+          current.some((entry) => entry.item_id === item.item_id)
+            ? current
+            : [...current, item]
+        ))
+        setBasketError('')
+      } catch (error) {
+        pushToast(`Nije moguće dodati artikal: ${getApiErrorMessage(error)}`)
+        return false
+      }
+    } else {
+      insert(item)
+    }
+
+    pushToast(`Dodato u korpu: ${item.name}`, () => removeItem(item))
     return true
   }
 
-  const removeItem = (item) => {
-    extract(item.item_id)
-    pushToast(`Uklonjeno iz korpe: ${item.name}`, () => insert(item))
+  const removeItem = async (item) => {
+    if (jwt) {
+      try {
+        await basketApi.remove(item.item_id, jwt)
+        extract(item.item_id)
+        setBasketError('')
+      } catch (error) {
+        pushToast(`Nije moguće ukloniti artikal: ${getApiErrorMessage(error)}`)
+        return
+      }
+    } else {
+      extract(item.item_id)
+    }
+    pushToast(`Uklonjeno iz korpe: ${item.name}`, () => addItem(item))
   }
 
-  const clearBasket = (silent = false) => {
+  const clearBasket = async () => {
     const previous = entries
-    setEntries([])
-    if (!silent) pushToast('Korpa je ispražnjena.', () => setEntries(previous))
-  }
-
-  const createItem = (data) => {
-    const item = {
-      item_id: Math.max(0, ...items.map((i) => i.item_id)) + 1,
-      ...data,
+    if (jwt) {
+      try {
+        await basketApi.clear(jwt)
+        setEntries([])
+        setBasketError('')
+      } catch (error) {
+        pushToast(`Nije moguće isprazniti korpu: ${getApiErrorMessage(error)}`)
+        return
+      }
+    } else {
+      setEntries([])
     }
-    setItems((current) => [...current, item])
-    pushToast(`Artikal napravljen: ${item.name}`, () => {
-      setItems((current) => current.filter((i) => i.item_id !== item.item_id))
-    })
-    return item
-  }
-
-  const updateItem = (item_id, data) => {
-    const previousItems = items
-    const previousEntries = entries
-    setItems((current) => current.map((i) => (
-      i.item_id === item_id ? { ...i, ...data } : i
-    )))
-    setEntries((current) => current.map((e) => (
-      e.item_id === item_id ? { ...e, ...data } : e
-    )))
-    pushToast(`Artikal izmenjen: ${data.name}`, () => {
-      setItems(previousItems)
-      setEntries(previousEntries)
-    })
-  }
-
-  const deleteItems = (ids) => {
-    const previousItems = items
-    const previousEntries = entries
-    const names = items
-      .filter((i) => ids.includes(i.item_id))
-      .map((i) => i.name)
-      .join(', ')
-    setItems((current) => current.filter((i) => !ids.includes(i.item_id)))
-    setEntries((current) => current.filter((e) => !ids.includes(e.item_id)))
-    pushToast(`Obrisano: ${names}`, () => {
-      setItems(previousItems)
-      setEntries(previousEntries)
-    })
-  }
-
-  const registerAccount = (data) => {
-    const email = data.email.trim().toLowerCase()
-    if (accounts.some((account) => account.email.toLowerCase() === email)) return null
-    const account = {
-      id: Math.max(0, ...accounts.map((entry) => entry.id)) + 1,
-      admin: false,
-      ...data,
-      email,
-    }
-    setAccounts((current) => [...current, account])
-    return account
-  }
-
-  const authenticate = (email, password) => {
-    const needle = email.trim().toLowerCase()
-    return accounts.find((account) => account.email === needle && account.password === password) || null
-  }
-
-  const setSession = (value) => {
-    setSessionState(value)
-    try {
-      if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value))
-      else localStorage.removeItem(SESSION_KEY)
-    } catch {
-      return console.warn('Neuspešno čuvanje sesije u localStorage. Moguće je da je prostor popunjen ili da je pristup zabranjen.')
-    }
+    pushToast('Korpa je ispražnjena.', jwt ? undefined : () => setEntries(previous))
   }
 
   const value = {
@@ -201,12 +186,9 @@ export function BasketProvider({ children }) {
     addItem,
     removeItem,
     clearBasket,
-    items,
-    createItem,
-    updateItem,
-    deleteItems,
-    registerAccount,
-    authenticate,
+    jwt,
+    signIn,
+    basketError,
     toasts,
     dismissToast,
     notify: pushToast,

@@ -1,43 +1,32 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Layout from './Components/Layout'
+import { getApiErrorMessage } from './api/client'
+import { userApi } from './api/userApi'
 import { useBasket } from './Store'
-import './styles/auth.css'
 
 export default function Prijava() {
-  const { session, setSession, notify, authenticate } = useBasket()
-  const navigate = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [status, setStatus] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const { signIn } = useBasket()
+  const navigate = useNavigate()
 
-  const update = (key) => (event) => {
-    setForm((current) => ({ ...current, [key]: event.target.value }))
-    setStatus(null)
-  }
-
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
-    const user = authenticate(form.email, form.password)
-    if (!user) {
-      setStatus({
-        tone: 'bad',
-        text: 'Pogrešan email ili lozinka. Proveri podatke i pokušaj ponovo.',
-      })
-      return
-    }
-    setSession({ local: true, token: `local-${user.id}`, user })
-    notify(`Dobrodošao, ${user.first_name}.`)
-    navigate('/')
-  }
-
-  const logout = () => {
-    setSession(null)
-    notify('Odjavljen si.')
-  }
-
-  const fillDemo = () => {
-    setForm({ email: 'senf.mueholic@email.com', password: 'senf123' })
+    setSubmitting(true)
     setStatus(null)
+
+    try {
+      const result = await userApi.login({ email, password })
+      await signIn(result.jwt_token)
+      navigate('/')
+    } catch (error) {
+      setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -84,50 +73,48 @@ export default function Prijava() {
               <h2 id="login-title">Prijavi se</h2>
               <p className="auth-sub">Pristupi svojim porudžbinama i sačuvanoj korpi.</p>
 
-              <form className="auth-form" onSubmit={onSubmit}>
-                <label className="auth-field">
-                  <span className="micro">Email</span>
-                  <input
-                    type="email"
-                    name="email"
-                    value={form.email}
-                    onChange={update('email')}
-                    placeholder="ime@primer.rs"
-                    autoComplete="email"
-                    required
-                  />
-                </label>
+          <form className="auth-form" onSubmit={onSubmit}>
+            <label className="auth-field">
+              <span className="micro">Email</span>
+              <input
+                type="email"
+                name="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="ime@primer.rs"
+                autoComplete="email"
+                required
+              />
+            </label>
 
-                <label className="auth-field">
-                  <span className="micro">Lozinka</span>
-                  <input
-                    type="password"
-                    name="password"
-                    value={form.password}
-                    onChange={update('password')}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
+            <label className="auth-field">
+              <span className="micro">Lozinka</span>
+              <input
+                type="password"
+                name="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                required
+              />
+            </label>
 
                 {status && <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>}
 
-                <button className="button button-red auth-full" type="submit">Prijavi se</button>
-              </form>
+            {status && (
+              <p className={`auth-status ${status.tone}`} role="alert">{status.text}</p>
+            )}
+
+            <button className="button button-red auth-full" type="submit" disabled={submitting}>
+              {submitting ? 'Prijava…' : 'Prijavi se'}
+            </button>
+          </form>
 
               <div className="auth-divider"><span className="micro">ili</span></div>
 
               <Link className="button button-outline auth-full" to="/registracija">Napravi nalog</Link>
 
-              <div className="drawer-actions">
-                <button className="button button-outline button-small" type="button" onClick={fillDemo}>
-                  Popuni demo admin nalog
-                </button>
-              </div>
-              <p className="auth-note micro">senf.mueholic@email.com / senf123</p>
-            </>
-          )}
         </div>
       </section>
     </Layout>

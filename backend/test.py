@@ -152,8 +152,8 @@ def read_basket():
     basket_response = send_request(
         "GET",
         url,
-        "api/basket",
-        {},
+        "api/basket/read",
+        None,
         {"Authorization": f"Bearer {jwt}"}
     )
     print(basket_response.status_code, basket_response.text, " // READ BASKET")

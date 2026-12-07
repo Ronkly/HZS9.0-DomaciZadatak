@@ -3,6 +3,7 @@ import os
 import hashlib
 import hmac
 from datetime import datetime
+from types import SimpleNamespace
 
 from peewee import (
     Model,
@@ -17,7 +18,17 @@ from peewee import (
 )
 
 
-DATABASE_PATH = "database.db"
+try:
+    import config
+except ImportError:
+    config = SimpleNamespace(
+        DATABASE_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)), "database.db"),
+        JWT_SECRET=os.environ.get("JWT_SECRET") or "dev-jwt-secret",
+        STRIPE_SECRET_KEY=""
+    )
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_PATH = config.DATABASE_PATH
 
 db = SqliteDatabase(
     DATABASE_PATH,

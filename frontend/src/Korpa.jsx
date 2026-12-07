@@ -2,28 +2,35 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
-import './styles/cart.css'
+import { getApiErrorMessage } from './api/client'
+import { paymentApi } from './api/paymentApi'
+import { getCheckoutReturnUrls } from './stripe'
 
 export default function Korpa() {
-  const { entries, count, total, removeItem, clearBasket, session, notify } = useBasket()
+  const { entries, count, total, removeItem, clearBasket, jwt, basketError } = useBasket()
   const [status, setStatus] = useState(null)
+  const [checkingOut, setCheckingOut] = useState(false)
 
-  const startCheckout = () => {
-    if (!session) {
-      setStatus({ tone: 'bad', text: 'Prijavi se da bi nastavio na plaćanje.', link: true })
+  const onCheckout = async () => {
+    if (!jwt) {
+      setStatus({ tone: 'bad', text: 'Prijavi se pre nego što nastaviš na plaćanje.' })
       return
     }
-    setStatus({
-      tone: 'info',
-      text: 'Backend nije povezan. Ovo je lokalna demo verzija; plaćanje se neće stvarno izvršiti.',
-      simulate: true,
-    })
-  }
 
-  const simulatePayment = () => {
-    clearBasket(true)
+    setCheckingOut(true)
     setStatus(null)
-    notify('Lokalna simulacija: plaćanje uspešno, korpa je ispražnjena.')
+    try {
+      const { success_url, cancel_url } = getCheckoutReturnUrls()
+      const result = await paymentApi.createCheckoutSession(success_url, cancel_url, jwt)
+      const checkoutUrl = new URL(result.checkout_url)
+      if (checkoutUrl.protocol !== 'https:') {
+        throw new Error('Stripe checkout URL must use HTTPS')
+      }
+      window.location.assign(checkoutUrl.href)
+    } catch (error) {
+      setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+      setCheckingOut(false)
+    }
   }
 
   return (
@@ -32,6 +39,12 @@ export default function Korpa() {
         <h1 id="cart-title">Korpa</h1>
         <span className="micro">{plural(count, 'artikal', 'artikla', 'artikala')}</span>
       </section>
+
+      {basketError && (
+        <p className="auth-status bad" role="alert">
+          Korpa nije uspela da se sinhronizuje sa serverom: {basketError}
+        </p>
+      )}
 
       {count === 0 ? (
         <div className="empty-state">
@@ -75,9 +88,10 @@ export default function Korpa() {
               <button
                 className="button button-red"
                 type="button"
-                onClick={startCheckout}
+                onClick={onCheckout}
+                disabled={checkingOut}
               >
-                Nastavi na plaćanje
+                {checkingOut ? 'Preusmeravanje…' : 'Nastavi na plaćanje'}
               </button>
             </div>
             {status && (

@@ -1,33 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
-import { getCheckoutReturnInfo } from './stripe'
-import './styles/store.css'
+import { getApiErrorMessage } from './api/client'
+import { itemApi } from './api/itemApi'
 
 function App() {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('default')
-  const [payment, setPayment] = useState(() => getCheckoutReturnInfo())
-  const handledPayment = useRef(false)
-  const navigate = useNavigate()
-  const { entries, items, addItem, removeItem, clearBasket, notify } = useBasket()
+  const { entries, addItem, removeItem } = useBasket()
 
   useEffect(() => {
-    if (handledPayment.current || !payment) return
-    handledPayment.current = true
-    if (payment.status === 'success_redirect') {
-      clearBasket(true)
-      notify('Plaćanje uspešno. Hvala na kupovini!')
-    } else {
-      notify('Plaćanje je otkazano. Korpa je sačuvana.')
-    }
-  }, [payment])
+    let cancelled = false
 
-  const dismissPayment = () => {
-    setPayment(null)
-    navigate('/', { replace: true })
-  }
+    itemApi.list()
+      .then((data) => {
+        if (!cancelled) setItems(data)
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(getApiErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
 
   const needle = query.trim().toLowerCase()
   const visible = items
@@ -95,7 +98,26 @@ function App() {
         </button>
       </div>
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <div className="empty-state" role="status">
+          <p>Загружаем товары…</p>
+        </div>
+      ) : error ? (
+        <div className="empty-state" role="alert">
+          <p>Не удалось загрузить товары: {error}</p>
+          <button
+            className="button button-dark"
+            type="button"
+            onClick={() => {
+              setError('')
+              setLoading(true)
+              setReloadKey((key) => key + 1)
+            }}
+          >
+            Попробовать снова
+          </button>
+        </div>
+      ) : visible.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon">.ico-pretraga</span>
           <p>Nema rezultata za „{query.trim()}“.</p>
@@ -110,7 +132,11 @@ function App() {
             return (
               <article className="product-card" key={item.item_id}>
                 <div className="product-visual" title={item.photo_path}>
-                  <span className="image-placeholder">.png</span>
+                  {item.photo_path ? (
+                    <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
+                  ) : (
+                    <span className="image-placeholder">.png</span>
+                  )}
                 </div>
                 <div className="product-content">
                   <h2>{item.name}</h2>
