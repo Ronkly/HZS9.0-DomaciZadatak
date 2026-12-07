@@ -31,7 +31,11 @@ Api endpoints backend implements:
         ->json keys: first_name:str, last_name:str, email:str, admin:bool
 
     PUT    /api/user/edit     //update && requirejwt
-        <-json keys: first_name:str, last_name:str, email:str, password:str
+        <-json keys: first_name:str, last_name:str, email:str
+        ->json keys: success:bool
+
+    PUT    /api/user/passedit //update && requirejwt
+        <-json keys: old_password:str, new_password:str
         ->json keys: success:bool
 
     DELETE /api/user/delete   //delete && requirejwt
