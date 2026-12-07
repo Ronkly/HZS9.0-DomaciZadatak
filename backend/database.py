@@ -130,24 +130,12 @@ class Basket(BaseModel):
     )
 
 
-class Order(BaseModel):
-    order_id = AutoField()
-    user = ForeignKeyField(
-        User,
-        backref="orders",
-        on_delete="CASCADE"
-    )
-
-    date = DateTimeField(default=datetime.now)
-
-
-
 def initialize_database():
     try:
         db.connect(reuse_if_open=True)
 
         db.create_tables(
-            [User, Item, Basket, Order],
+            [User, Item, Basket],
             safe=True
         )
 
@@ -435,61 +423,6 @@ def clear_basket_entries(user_id, basket_entry_ids):
         )
         .execute()
     )
-
-def create_order(user_id):
-    user = get_user_by_id(user_id)
-
-    if user is None:
-        return None
-
-    return Order.create(
-        user=user
-    )
-
-
-def get_order_by_id(order_id):
-    return Order.get_or_none(
-        Order.order_id == order_id
-    )
-
-
-def get_user_orders(user_id):
-    return list(
-        Order.select()
-        .where(Order.user == user_id)
-        .order_by(Order.date.desc())
-    )
-
-
-def get_all_orders():
-    return list(
-        Order.select()
-        .order_by(Order.date.desc())
-    )
-
-
-def update_order_date(order_id, new_date):
-    order = get_order_by_id(order_id)
-
-    if order is None:
-        return False
-
-    order.date = new_date
-    order.save()
-
-    return True
-
-
-def delete_order(order_id):
-    order = get_order_by_id(order_id)
-
-    if order is None:
-        return False
-
-    order.delete_instance()
-
-    return True
-
 
 if __name__ == "__main__":
     initialize_database()

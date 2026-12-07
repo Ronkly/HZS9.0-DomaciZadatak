@@ -75,6 +75,12 @@ def send_telegram_order_data(basket_entries, user):
                 f"\nTotal: ${database.calculate_basket_total(basket_entries):.2f}"
     })
 
+def send_telegram_user_address(address, user):
+    requests.get(f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage", json={
+        "chat_id": config.TELEGRAM_USER_ID,
+        "text": f"User address for {user.first_name} {user.last_name} ({user.email}):\n{address}"
+    })
+
 def get_checkout_return_urls():
     frontend_url = (
         getattr(config, "FRONTEND_URL", "")
@@ -509,6 +515,9 @@ def verify_checkout_session():
 
     basket_entries = database.get_user_basket(g.current_user.id)
     send_telegram_order_data(basket_entries, g.current_user)
+    if "user_address" in data:
+        send_telegram_user_address(data["user_address"], g.current_user)
+
     basket_signature = metadata.get("basket_signature")
     basket_cleared = not basket_entries
     if (
