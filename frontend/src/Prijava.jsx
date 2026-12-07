@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import Layout from './Components/Layout'
 import { getApiErrorMessage } from './api/client'
 import { userApi } from './api/userApi'
-import { useBasket } from './Store'
+import { useBasket } from './useBasket'
 
 export default function Prijava() {
   const [email, setEmail] = useState('')

@@ -2,18 +2,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import "./index.css";
-import { BasketProvider, useBasket } from "./Store.jsx";
+import { BasketProvider } from "./Store.jsx";
 import App from "./App.jsx";
 import Artikli from "./Artikli.jsx";
 import Korpa from "./Korpa.jsx";
+import AdminRoute from "./Components/AdminRoute.jsx";
 // import Korisnici from "./Korisnici.jsx";
 import Prijava from "./Prijava.jsx";
 import Registracija from "./Registracija.jsx";
-
-function AdminRoute({ children }) {
-  const { session } = useBasket();
-  return session?.user?.admin ? children : <Navigate to="/prijava" replace />;
-}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

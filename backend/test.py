@@ -330,21 +330,29 @@ print("----------FILE UPLOAD TEST END----------\n\n")
 
 def new_stripe_checkout_session():
     global jwt
-
-    #SHOULD BE ANNIHILATED 
-    success_url = "https://www.google.com/api/success"
-    cancel_url = "https://www.google.com/api/cancel"
-    #SHOULD BE ANNIHILATED 
      
     checkout_response = send_request(
         "POST",
         url,
         "/api/payment/create-checkout-session",
-        {"success_url": success_url, "cancel_url": cancel_url, },
+        {},
         {"Authorization": f"Bearer {jwt}"}
     )
     print(checkout_response.status_code, checkout_response.text, " // CREATE STRIPE CHECKOUT SESSION")
     return checkout_response
+
+def stripe_verify_checkout_session(session_id:str):
+    global jwt
+
+    verify_response = send_request(
+        "POST",
+        url,
+        "/api/payment/verify-checkout-session",
+        {"session_id": session_id},
+        {"Authorization": f"Bearer {jwt}"}
+    )
+    print(verify_response.status_code, verify_response.text, " // VERIFY STRIPE CHECKOUT SESSION")
+    return verify_response
 
 print("----------STRIPE AND TELEGRAM NOTIFICATION TEST START----------")
 login("admin@email.com", "admin") #jwt now is for admin
@@ -352,7 +360,7 @@ r = upload_file("plug/plug.jpg")
 r =create_item("marathon tshirt", 19.99, r.json().get("filename")).json()
 for i in range(3):
     add_basket_item(r["item_id"])
-new_stripe_checkout_session()
-input("Wait untill the payment is completed and press Enter to continue: ")
-
+r = new_stripe_checkout_session()
+session_id = input("Input stripe session ID: ")
+r = stripe_verify_checkout_session(session_id)
 print("----------STRIPE AND TELEGRAM NOTIFICATION TEST END----------\n\n")

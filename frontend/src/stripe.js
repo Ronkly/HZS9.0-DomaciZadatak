@@ -1,26 +1,13 @@
 const DEFAULT_API_BASE_URL = '/api'
 
-export function getCheckoutReturnUrls(origin = window.location.origin) {
-  const appOrigin = new URL(origin).origin
-
-  return {
-    success_url:
-      `${appOrigin}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appOrigin}/?payment=cancelled`,
-  }
-}
-
 export async function createCheckoutSession({
   token,
   apiBaseUrl = DEFAULT_API_BASE_URL,
-  successUrl,
-  cancelUrl,
 }) {
   if (!token) {
     throw new Error('Authentication token is required')
   }
 
-  const returnUrls = getCheckoutReturnUrls()
   const response = await fetch(
     `${apiBaseUrl.replace(/\/+$/, '')}/payment/create-checkout-session`,
     {
@@ -29,10 +16,7 @@ export async function createCheckoutSession({
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        success_url: successUrl || returnUrls.success_url,
-        cancel_url: cancelUrl || returnUrls.cancel_url,
-      }),
+      body: JSON.stringify({}),
     }
   )
 

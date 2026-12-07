@@ -1,14 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { basketApi } from './api/basketApi'
 import { getApiErrorMessage } from './api/client'
+import BasketContext from './BasketContext'
 
-const BasketContext = createContext(null)
 const SESSION_KEY = 'bm-session'
 let toastSeq = 0
-
-export function formatPrice(value) {
-  return value.toLocaleString('de-DE')
-}
 
 export function BasketProvider({ children }) {
   const [entries, setEntries] = useState([])
@@ -83,22 +79,29 @@ export function BasketProvider({ children }) {
   }
 
   const insert = (item) => {
-    setEntries((current) => (
-      current.some((entry) => entry.item_id === item.item_id)
-        ? current
-        : [...current, item]
-    ))
+    setEntries((current) => [...current, item])
   }
 
   const extract = (item_id) => {
-    setEntries((current) => current.filter((entry) => entry.item_id !== item_id))
+    setEntries((current) => {
+      const index = current.findIndex((entry) => entry.item_id === item_id)
+      return index === -1
+        ? current
+        : current.filter((_, entryIndex) => entryIndex !== index)
+    })
   }
 
   const signIn = async (token) => {
     const { items: savedItems } = await basketApi.read(token)
-    const savedIds = new Set(savedItems.map((item) => item.item_id))
+    const savedCounts = new Map()
+    savedItems.forEach(({ item_id }) => {
+      savedCounts.set(item_id, (savedCounts.get(item_id) || 0) + 1)
+    })
+    const localCounts = new Map()
     for (const item of entries) {
-      if (!savedIds.has(item.item_id)) {
+      const localCount = (localCounts.get(item.item_id) || 0) + 1
+      localCounts.set(item.item_id, localCount)
+      if (localCount > (savedCounts.get(item.item_id) || 0)) {
         await basketApi.add(item.item_id, token)
       }
     }
@@ -110,19 +113,10 @@ export function BasketProvider({ children }) {
   }
 
   const addItem = async (item) => {
-    if (entries.some((entry) => entry.item_id === item.item_id)) {
-      pushToast(`${item.name} je već u korpi.`)
-      return false
-    }
-
     if (jwt) {
       try {
         await basketApi.add(item.item_id, jwt)
-        setEntries((current) => (
-          current.some((entry) => entry.item_id === item.item_id)
-            ? current
-            : [...current, item]
-        ))
+        insert(item)
         setBasketError('')
       } catch (error) {
         pushToast(`Nije moguće dodati artikal: ${getApiErrorMessage(error)}`)
@@ -209,8 +203,4 @@ export function BasketProvider({ children }) {
   }
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>
-}
-
-export function useBasket() {
-  return useContext(BasketContext)
 }

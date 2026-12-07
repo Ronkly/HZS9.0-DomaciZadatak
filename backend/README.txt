@@ -89,14 +89,13 @@ Api endpoints backend implements:
         ->json keys: success:bool
 
     POST   /api/payment/create-checkout-session //requirejwt
-        <-json keys: success_url:str, cancel_url:str
         ->json keys: success:bool, checkout_url:str
+        // No request body required. Uses FRONTEND_URL from backend config to build Stripe return URLs.
         // Uses the authenticated user's basket and item prices from the database.
         // Charges in RSD; Stripe converts funds to the account's settlement currency.
-        // Return URLs must share the request Origin.
 
     POST   /api/payment/verify-checkout-session //requirejwt
-        <-json keys: session_id:str
+        <-json keys: session_id:str, user_address*:str
         ->json keys: success:bool, payment_status:str, basket_cleared:bool
         // Verifies payment with Stripe and clears only the unchanged basket snapshot.
 
@@ -107,9 +106,9 @@ DataBase scheme:
     basket: item_id, user_id
     order: order_id, user_id, date // in sql there is specified type for dates as i remember
 
-Put STRIPE_SECRET_KEY in the local config.py file and never commit that file.
-The backend accepts same-origin return URLs from the frontend request; it does
-not configure or construct frontend URLs. Checkout session creation does not
-confirm payment or create an order. The success return is verified against
-Stripe before clearing the unchanged basket snapshot; use a Stripe webhook
-before fulfilling orders.
+Put STRIPE_SECRET_KEY and FRONTEND_URL in the local config.py file and never commit that file.
+FRONTEND_URL must be the frontend's HTTP(S) origin, e.g. http://localhost:5173.
+The backend constructs Stripe return URLs from FRONTEND_URL. Checkout session
+creation does not confirm payment or create an order. The success return is
+verified against Stripe before clearing the unchanged basket snapshot; use a
+Stripe webhook before fulfilling orders.

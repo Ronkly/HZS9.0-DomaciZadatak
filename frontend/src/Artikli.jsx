@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Layout from './Components/Layout'
-import { formatPrice, useBasket } from './Store'
+import { formatPrice } from './formatPrice'
+import { useBasket } from './useBasket'
 import { getApiErrorMessage } from './api/client'
 import { adminApi } from './api/adminApi'
 import { itemApi } from './api/itemApi'
 import itemIcon from './Assets/Artikal.webp'
+import closeIcon from './Assets/close-x.svg'
 import searchIcon from './Assets/search-button.svg'
 import './styles/articles.css'
 import './styles/auth.css'
@@ -377,8 +379,14 @@ function Artikli() {
               <h2>
                 {drawer.mode === 'view' ? 'Detalji' : drawer.mode === 'edit' ? 'Izmena' : 'Novi artikal'}
               </h2>
-              <button className="drawer-close" type="button" onClick={() => setDrawer(null)} disabled={mutating || uploadingImage}>
-                .ico-zatvori
+              <button
+                className="drawer-close"
+                type="button"
+                onClick={() => setDrawer(null)}
+                disabled={mutating || uploadingImage}
+                aria-label="Zatvori"
+              >
+                <img src={closeIcon} alt="" aria-hidden="true" />
               </button>
             </div>
 
@@ -428,17 +436,7 @@ function Artikli() {
                 </label>
 
                 <label className="auth-field">
-                  <span className="micro">Putanja slike</span>
-                  <input
-                    value={form.photo_path}
-                    onChange={update('photo_path')}
-                    placeholder="/static/img/majica-2027.png"
-                    required
-                  />
-                </label>
-
-                <label className="auth-field">
-                  <span className="micro">Ili izaberi sliku za otpremanje (GIF, JPEG, PNG, WebP; do 90 MB)</span>
+                  <span className="micro">Izaberi sliku za otpremanje (GIF, JPEG, PNG, WebP; do 90 MB)</span>
                   <input
                     ref={imageInputRef}
                     type="file"

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Layout from './Components/Layout'
-import { formatPrice, useBasket } from './Store'
+import { formatPrice } from './formatPrice'
+import { useBasket } from './useBasket'
 import { getApiErrorMessage } from './api/client'
 import { itemApi } from './api/itemApi'
 import { paymentApi } from './api/paymentApi'
-import { clearCheckoutCart, readCheckoutCart } from './checkoutStorage'
+import { clearCheckoutCart, readCheckoutAddress, readCheckoutCart } from './checkoutStorage'
 import { getCheckoutReturnInfo } from './stripe'
 import searchIcon from './Assets/search-button.svg'
 import './styles/store.css'
@@ -56,7 +57,11 @@ function App() {
           throw new Error('Sign in again to verify this payment')
         }
 
-        const result = await paymentApi.verifyCheckoutSession(paymentSessionId, jwt)
+        const result = await paymentApi.verifyCheckoutSession(
+          paymentSessionId,
+          jwt,
+          readCheckoutAddress()
+        )
         if (cancelled) return
         if (result.payment_status !== 'paid') {
           setPaymentVerification({
@@ -168,8 +173,8 @@ function App() {
             {receipt.entries.length > 0 ? (
               <>
                 <ul className="receipt-list" aria-label="Kupljeni artikli">
-                  {receipt.entries.map((item) => (
-                    <li key={item.item_id}>
+                  {receipt.entries.map((item, index) => (
+                    <li key={`${item.item_id}-${index}`}>
                       <span>{item.name}</span>
                       <span className="price">{formatPrice(item.price)} RSD</span>
                     </li>
@@ -308,7 +313,8 @@ function App() {
       ) : (
         <section className="product-grid" aria-label="Artikli">
           {visible.map((item) => {
-            const inBasket = entries.some((entry) => entry.item_id === item.item_id)
+            const quantity = entries.filter((entry) => entry.item_id === item.item_id).length
+            const inBasket = quantity > 0
             return (
               <article className="product-card" key={item.item_id}>
                 <div className="product-visual" title={item.photo_path}>
@@ -322,19 +328,29 @@ function App() {
                   <h2>{item.name}</h2>
                   <div className="product-bottom">
                     <span className="price">{formatPrice(item.price)} RSD</span>
-                    <button
-                      className={`add-button${inBasket ? ' in-basket' : ''}`}
-                      type="button"
-                      aria-label={inBasket
-                        ? `Ukloni ${item.name} iz korpe`
-                        : `Dodaj ${item.name} u korpu`}
-                      onClick={() => (inBasket ? removeItem(item) : addItem(item))}
-                    >
-                      {inBasket ? '−' : '+'}
-                    </button>
+                    <div className="product-quantity" aria-label={`Količina ${item.name} u korpi`}>
+                      <button
+                        className="add-button quantity-button"
+                        type="button"
+                        aria-label={`Ukloni jedan ${item.name} iz korpe`}
+                        onClick={() => removeItem(item)}
+                        disabled={!inBasket}
+                      >
+                        −
+                      </button>
+                      <span className="quantity-count" aria-live="polite">{quantity}</span>
+                      <button
+                        className="add-button quantity-button"
+                        type="button"
+                        aria-label={`Dodaj jedan ${item.name} u korpu`}
+                        onClick={() => addItem(item)}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <span className={`product-flag${inBasket ? ' on' : ''}`}>
-                    {inBasket ? 'U korpi' : 'Dostupno'}
+                    {inBasket ? `U korpi: ${quantity}` : 'Dostupno'}
                   </span>
                 </div>
               </article>
