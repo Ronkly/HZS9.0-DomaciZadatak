@@ -21,6 +21,10 @@ export const userApi = {
         const res = await apiClient.get("/user/me", authConfig(jwt));
         return res.data;
     },
+    changePassword: async (passwordData: { old_password: string; new_password: string }, jwt: string): Promise<{ success: boolean }> => {
+        const res = await apiClient.put("/user/passedit", passwordData, authConfig(jwt));
+        return res.data;
+    },
     edit: async (editData: { first_name: string; last_name: string; email: string; password?: string }, jwt: string): Promise<{ success: boolean }> => {
         const res = await apiClient.put("/user/edit", {
             ...editData,

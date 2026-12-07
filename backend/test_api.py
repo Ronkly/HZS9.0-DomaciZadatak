@@ -103,6 +103,55 @@ class BackendApiTests(unittest.TestCase):
         self.assertEqual(delete.status_code, 200)
         self.assertTrue(delete.get_json()["success"])
 
+    def test_password_change_validates_current_password_and_updates_login(self):
+        registration = self.client.post(
+            "/api/user/register",
+            json={
+                "first_name": "Password",
+                "last_name": "Test",
+                "email": "password@example.com",
+                "password": "password123"
+            }
+        )
+        self.assertEqual(registration.status_code, 200)
+        token = self.login("password@example.com", "password123")
+        headers = {"Authorization": f"Bearer {token}"}
+
+        unauthorized = self.client.put(
+            "/api/user/passedit",
+            json={"old_password": "password123", "new_password": "newpassword123"}
+        )
+        self.assertEqual(unauthorized.status_code, 401)
+
+        wrong_password = self.client.put(
+            "/api/user/passedit",
+            headers=headers,
+            json={"old_password": "wrongpassword", "new_password": "newpassword123"}
+        )
+        self.assertEqual(wrong_password.status_code, 400)
+
+        short_password = self.client.put(
+            "/api/user/passedit",
+            headers=headers,
+            json={"old_password": "password123", "new_password": "short"}
+        )
+        self.assertEqual(short_password.status_code, 400)
+
+        changed = self.client.put(
+            "/api/user/passedit",
+            headers=headers,
+            json={"old_password": "password123", "new_password": "newpassword123"}
+        )
+        self.assertEqual(changed.status_code, 200)
+        self.assertTrue(changed.get_json()["success"])
+
+        old_login = self.client.post(
+            "/api/user/login",
+            json={"email": "password@example.com", "password": "password123"}
+        )
+        self.assertEqual(old_login.status_code, 401)
+        self.login("password@example.com", "newpassword123")
+
     def test_item_read_supports_query_params_and_upload_flow(self):
         admin_token = self.login("admin@email.com", "admin")
         admin_headers = {"Authorization": f"Bearer {admin_token}"}

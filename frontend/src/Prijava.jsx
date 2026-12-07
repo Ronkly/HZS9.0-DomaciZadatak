@@ -10,8 +10,43 @@ export default function Prijava() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const { signIn, session, setSession, signOut } = useBasket()
+  const [passwordForm, setPasswordForm] = useState({
+    old_password: '',
+    new_password: '',
+    confirm_password: '',
+  })
+  const [passwordStatus, setPasswordStatus] = useState(null)
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false)
+  const { signIn, session, setSession, signOut, jwt } = useBasket()
   const navigate = useNavigate()
+
+  const updatePasswordField = (field) => (event) => {
+    setPasswordForm((current) => ({ ...current, [field]: event.target.value }))
+  }
+
+  const onPasswordSubmit = async (event) => {
+    event.preventDefault()
+    setPasswordStatus(null)
+
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      setPasswordStatus({ tone: 'bad', text: 'Nove lozinke se ne poklapaju.' })
+      return
+    }
+
+    setPasswordSubmitting(true)
+    try {
+      await userApi.changePassword({
+        old_password: passwordForm.old_password,
+        new_password: passwordForm.new_password,
+      }, jwt)
+      setPasswordForm({ old_password: '', new_password: '', confirm_password: '' })
+      setPasswordStatus({ tone: 'info', text: 'Lozinka je promenjena.' })
+    } catch (error) {
+      setPasswordStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+    } finally {
+      setPasswordSubmitting(false)
+    }
+  }
 
   const onSubmit = async (event) => {
     event.preventDefault()
@@ -63,6 +98,60 @@ export default function Prijava() {
                 <Link className="button button-outline" to="/korpa">Korpa</Link>
                 <button className="button button-red" type="button" onClick={signOut}>Odjava</button>
               </div>
+              {session.local || !jwt ? (
+                <p className="auth-status info" role="status">
+                  Promena lozinke je dostupna za serverski nalog.
+                </p>
+              ) : (
+                <>
+                  <div className="auth-divider"><span className="micro">Promena lozinke</span></div>
+                  <form className="auth-form" onSubmit={onPasswordSubmit}>
+                    <label className="auth-field">
+                      <span className="micro">Trenutna lozinka</span>
+                      <input
+                        type="password"
+                        name="old_password"
+                        value={passwordForm.old_password}
+                        onChange={updatePasswordField('old_password')}
+                        autoComplete="current-password"
+                        required
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span className="micro">Nova lozinka</span>
+                      <input
+                        type="password"
+                        name="new_password"
+                        value={passwordForm.new_password}
+                        onChange={updatePasswordField('new_password')}
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span className="micro">Potvrdi novu lozinku</span>
+                      <input
+                        type="password"
+                        name="confirm_password"
+                        value={passwordForm.confirm_password}
+                        onChange={updatePasswordField('confirm_password')}
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                      />
+                    </label>
+                    {passwordStatus && (
+                      <p className={`auth-status ${passwordStatus.tone}`} role={passwordStatus.tone === 'bad' ? 'alert' : 'status'}>
+                        {passwordStatus.text}
+                      </p>
+                    )}
+                    <button className="button button-red auth-full" type="submit" disabled={passwordSubmitting}>
+                      {passwordSubmitting ? 'Čuvanje…' : 'Promeni lozinku'}
+                    </button>
+                  </form>
+                </>
+              )}
             </>
           ) : (
             <>
