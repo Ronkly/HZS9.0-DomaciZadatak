@@ -6,7 +6,7 @@ import { useBasket } from './useBasket'
 import { getApiErrorMessage } from './api/client'
 import { itemApi } from './api/itemApi'
 import { paymentApi } from './api/paymentApi'
-import { clearCheckoutCart, readCheckoutCart } from './checkoutStorage'
+import { clearCheckoutCart, readCheckoutAddress, readCheckoutCart } from './checkoutStorage'
 import { getCheckoutReturnInfo } from './stripe'
 import searchIcon from './Assets/search-button.svg'
 import './styles/store.css'
@@ -57,7 +57,11 @@ function App() {
           throw new Error('Sign in again to verify this payment')
         }
 
-        const result = await paymentApi.verifyCheckoutSession(paymentSessionId, jwt)
+        const result = await paymentApi.verifyCheckoutSession(
+          paymentSessionId,
+          jwt,
+          readCheckoutAddress()
+        )
         if (cancelled) return
         if (result.payment_status !== 'paid') {
           setPaymentVerification({

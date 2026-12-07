@@ -1,4 +1,5 @@
 const CHECKOUT_CART_KEY = 'bm-checkout-cart'
+const CHECKOUT_ADDRESS_KEY = 'bm-checkout-address'
 
 function isCartEntry(entry) {
   return Boolean(
@@ -25,6 +26,24 @@ export function saveCheckoutCart(entries) {
 }
 
 export function readCheckoutCart() {
+  const parsed = readCheckoutData()
+  if (!parsed) return null
+
+  const entries = Array.isArray(parsed) ? parsed : parsed?.entries
+  if (!Array.isArray(entries)) return null
+  return entries.filter(isCartEntry)
+}
+
+export function readCheckoutAddress() {
+  try {
+    return localStorage.getItem(CHECKOUT_ADDRESS_KEY) || ''
+  } catch (error) {
+    console.error('Neuspešno čitanje sačuvane adrese.', error)
+    return ''
+  }
+}
+
+function readCheckoutData() {
   let raw
   try {
     raw = localStorage.getItem(CHECKOUT_CART_KEY)
@@ -34,13 +53,24 @@ export function readCheckoutCart() {
   }
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw)
-    const entries = Array.isArray(parsed) ? parsed : parsed?.entries
-    if (!Array.isArray(entries)) return null
-    return entries.filter(isCartEntry)
+    return JSON.parse(raw)
   } catch (error) {
     console.error('Sačuvana korpa nije ispravnog formata.', error)
     return null
+  }
+}
+
+export function saveCheckoutAddress(address) {
+  try {
+    if (address) {
+      localStorage.setItem(CHECKOUT_ADDRESS_KEY, address)
+    } else {
+      localStorage.removeItem(CHECKOUT_ADDRESS_KEY)
+    }
+    return true
+  } catch (error) {
+    console.error('Neuspešno čuvanje adrese za isporuku.', error)
+    return false
   }
 }
 

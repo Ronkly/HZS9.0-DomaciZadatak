@@ -5,12 +5,15 @@ export const paymentApi = {
         const res = await apiClient.post("/payment/create-checkout-session", {}, authConfig(jwt));
         return res.data;
     },
-    verifyCheckoutSession: async (session_id: string, jwt: string): Promise<{
+    verifyCheckoutSession: async (session_id: string, jwt: string, userAddress?: string): Promise<{
         success: boolean;
         payment_status: string;
         basket_cleared: boolean;
     }> => {
-        const res = await apiClient.post("/payment/verify-checkout-session", { session_id }, authConfig(jwt));
+        const res = await apiClient.post("/payment/verify-checkout-session", {
+            session_id,
+            ...(userAddress?.trim() ? { user_address: userAddress.trim() } : {}),
+        }, authConfig(jwt));
         return res.data;
     },
 };

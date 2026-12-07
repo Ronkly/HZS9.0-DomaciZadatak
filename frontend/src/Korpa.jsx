@@ -3,7 +3,12 @@ import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice } from './formatPrice'
 import { useBasket } from './useBasket'
-import { clearCheckoutCart, saveCheckoutCart } from './checkoutStorage'
+import {
+  clearCheckoutCart,
+  readCheckoutAddress,
+  saveCheckoutAddress,
+  saveCheckoutCart,
+} from './checkoutStorage'
 import './styles/cart.css'
 import basketIcon from './Assets/Korpa.webp'
 import { getApiErrorMessage } from './api/client'
@@ -14,6 +19,7 @@ export default function Korpa() {
   const { entries, count, total, removeItem, clearBasket, jwt, basketError } = useBasket()
   const [status, setStatus] = useState(null)
   const [checkingOut, setCheckingOut] = useState(false)
+  const [address, setAddress] = useState(readCheckoutAddress)
 
   const onCheckout = async () => {
     if (!jwt) {
@@ -25,6 +31,13 @@ export default function Korpa() {
       setStatus({
         tone: 'bad',
         text: 'Korpu nije moguće sačuvati za potvrdu kupovine. Proveri dozvole za skladište pregledača.',
+      })
+      return
+    }
+    if (!saveCheckoutAddress(address.trim())) {
+      setStatus({
+        tone: 'bad',
+        text: 'Adresu nije moguće sačuvati. Proveri dozvole za skladište pregledača.',
       })
       return
     }
@@ -92,6 +105,17 @@ export default function Korpa() {
           </ul>
 
           <div className="korpa-summary">
+            <label className="checkout-address">
+              <span className="micro">Adresa za isporuku (nije obavezna)</span>
+              <textarea
+                rows="3"
+                maxLength="500"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder="Unesi ulicu, broj, grad i poštanski broj"
+                disabled={checkingOut}
+              />
+            </label>
             <div className="korpa-total">
               <span className="micro">Ukupno</span>
               <strong className="price">{formatPrice(total)} RSD</strong>
