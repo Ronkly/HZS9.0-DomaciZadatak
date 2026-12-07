@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
-import { formatPrice, plural, useBasket } from './Store'
+import { formatPrice, useBasket } from './Store'
 import './styles/cart.css'
+import basketIcon from './Assets/Korpa.webp'
 
 export default function Korpa() {
   const { entries, count, total, removeItem, clearBasket, session, notify } = useBasket()
@@ -30,12 +31,12 @@ export default function Korpa() {
     <Layout>
       <section className="section-bar" aria-labelledby="cart-title">
         <h1 id="cart-title">Korpa</h1>
-        <span className="micro">{plural(count, 'artikal', 'artikla', 'artikala')}</span>
+        <span className="micro">Artikala: {count}</span>
       </section>
 
       {count === 0 ? (
         <div className="empty-state">
-          <span className="empty-icon">.ico-korpa</span>
+          <span className="empty-icon"><img src={basketIcon} alt="Korpa je prazna" height="50" width="50" /></span>
           <p>Korpa je trenutno prazna.</p>
           <span className="micro">Artikle dodaješ dugmetom + u prodavnici</span>
           <Link className="button button-dark" to="/">Nazad u prodavnicu</Link>

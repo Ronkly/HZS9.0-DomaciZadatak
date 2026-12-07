@@ -78,10 +78,10 @@
 }
 
 .menu-ico {
-  font-family: ariel, sans-serif !important;
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  opacity: 0.65;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  object-fit: contain;
 }
 
 @media (max-width: 760px) {
@@ -109,4 +109,23 @@
   font-family: var(--mono);
   font-size: 0.6rem;
   letter-spacing: 0.06em;
+}
+
+.menu-toggle-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.menu-footer {
+  margin-top: auto;
+  padding: 5px 0;
+  border:#5c3c3c 1px solid;
+  border-radius: 25px;
+  background: #5c3c3c;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #a39c9c;
+  font-weight: 600;
 }
