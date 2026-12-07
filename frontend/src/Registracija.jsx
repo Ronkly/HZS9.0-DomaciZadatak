@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import Layout from './Components/Layout'
+import { useBasket } from './Store'
+import './styles/auth.css'
 
 const emptyForm = {
   first_name: '',
@@ -11,6 +13,8 @@ const emptyForm = {
 }
 
 export default function Registracija() {
+  const { registerAccount, notify } = useBasket()
+  const navigate = useNavigate()
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -26,11 +30,33 @@ export default function Registracija() {
 
   const onSubmit = (event) => {
     event.preventDefault()
+    const first = form.first_name.trim()
+    const last = form.last_name.trim()
+    const email = form.email.trim().toLowerCase()
+    if (!first || !last) {
+      setStatus({ tone: 'bad', text: 'Ime i prezime ne mogu biti prazni.' })
+      return
+    }
+    if (!form.password) {
+      setStatus({ tone: 'bad', text: 'Lozinka je obavezna.' })
+      return
+    }
     if (!passwordsMatch) {
       setStatus({ tone: 'bad', text: 'Lozinke se ne poklapaju. Proveri unos pa pokušaj ponovo.' })
       return
     }
-    setStatus({ tone: 'info', text: 'Podaci su validni. Slanje ka serveru još nije aktivno.' })
+    const account = registerAccount({
+      first_name: first,
+      last_name: last,
+      email,
+      password: form.password,
+    })
+    if (!account) {
+      setStatus({ tone: 'bad', text: 'Email već postoji u lokalnim nalozima.' })
+      return
+    }
+    notify('Nalog je napravljen lokalno. Prijavi se.')
+    navigate('/prijava')
   }
 
   return (
@@ -39,6 +65,12 @@ export default function Registracija() {
         <h1 id="register-title">Nalog</h1>
         <span className="micro">Registracija</span>
       </section>
+
+      <div className="payment-banner info" role="status">
+        <span>
+          Lokalni režim: nalog se čuva u ovom pregledaču i možeš odmah da se prijaviš.
+        </span>
+      </div>
 
       <section className="auth-wrap" aria-labelledby="signup-title">
         <div className="auth-card auth-card-wide">
@@ -103,7 +135,7 @@ export default function Registracija() {
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((value) => !value)}
                 >
-                  {showPassword ? '.ico-otkr' : '.ico-sakr'}
+                  {showPassword ? '.ico-otkriven' : '.ico-sakriven'}
                 </button>
               </span>
             </label>
@@ -127,7 +159,7 @@ export default function Registracija() {
                   aria-pressed={showConfirm}
                   onClick={() => setShowConfirm((value) => !value)}
                 >
-                  {showConfirm ? '.ico-otkr' : '.ico-sakr'}
+                  {showConfirm ? '.ico-otkriven' : '.ico-sakriven'}
                 </button>
               </span>
               {confirmTyped && (
@@ -137,9 +169,7 @@ export default function Registracija() {
               )}
             </label>
 
-            {status && (
-              <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>
-            )}
+            {status && <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>}
 
             <button className="button button-red auth-full" type="submit">Napravi nalog</button>
           </form>

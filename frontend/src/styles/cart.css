@@ -1,0 +1,103 @@
+.korpa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.korpa-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-2);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.korpa-thumb {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--gray-4);
+  background: var(--gray-1);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
+.korpa-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.korpa-info strong {
+  font-family: var(--display);
+  font-size: 0.95rem;
+}
+
+.korpa-info .micro {
+  overflow: hidden;
+  color: var(--gray-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.korpa-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--gray-1);
+}
+
+.korpa-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.korpa-total .price {
+  font-size: 1.1rem;
+}
+
+.korpa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.korpa-summary .auth-status {
+  flex-basis: 100%;
+}
+
+@media (max-width: 480px) {
+.korpa-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 480px) {
+.korpa-thumb {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 480px) {
+.korpa-remove {
+    grid-column: 2 / 4;
+    justify-self: end;
+  }
+}

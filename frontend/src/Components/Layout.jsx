@@ -1,19 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useBasket } from '../Store'
-import '../App.css'
+import '../styles/shared.css'
+import '../styles/layout.css'
+import '../styles/side-menu.css'
+import '../styles/tab-menu.css'
+import '../styles/feedback.css'
 
 const navItems = [
   { to: '/', label: 'Prodavnica', end: true },
   { to: '/korpa', label: 'Korpa' },
-  { to: '/korisnici', label: 'Korisnici' },
+  { to: '/artikli', label: 'Artikli' },
   { to: '/prijava', label: 'Nalog' },
 ]
 
 function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
-  const { count, toasts, dismissToast } = useBasket()
+  const { count, toasts, dismissToast, session } = useBasket()
+  const visibleNavItems = navItems.filter(
+    (item) => item.to !== '/artikli' || session?.user?.admin
+  )
 
   useEffect(() => {
     setMenuOpen(false)
@@ -60,6 +67,11 @@ function Layout({ children }) {
           </Link>
 
           <div className="header-right">
+            {session && (
+              <Link className="session-chip" to="/prijava">
+                .ico {session.user.first_name}
+              </Link>
+            )}
             <Link className="basket-button" to="/korpa">
               .ico
               Korpa
@@ -77,7 +89,7 @@ function Layout({ children }) {
       />
 
       <aside className={`side-menu${menuOpen ? ' open' : ''}`} aria-label="Glavni meni" aria-hidden={!menuOpen}>
-        {navItems.map((item) => (
+        {visibleNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -97,7 +109,7 @@ function Layout({ children }) {
       </footer>
 
       <nav className="mobile-tabs" aria-label="Mobilna navigacija">
-        {navItems.map((item) => (
+        {visibleNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

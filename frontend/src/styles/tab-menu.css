@@ -1,0 +1,44 @@
+.mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 760px) {
+.mobile-tabs {
+    position: fixed;
+    z-index: 6;
+    right: 50%;
+    bottom: 14px;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--gray-2);
+    box-shadow: 0 6px 20px rgb(36 30 32 / 18%);
+    transform: translateX(50%);
+  }
+}
+
+@media (max-width: 760px) {
+.mobile-tab {
+    padding: 9px 16px;
+    border-radius: 999px;
+    color: var(--muted);
+    background: transparent;
+    font-size: 0.68rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+.mobile-tab.active {
+    color: var(--ink);
+    background: var(--white);
+  }
+}
+
+@media (max-width: 480px) {
+.mobile-tab {
+    padding: 9px 10px;
+  }
+}
