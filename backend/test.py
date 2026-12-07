@@ -57,7 +57,7 @@ def edit_password(password:str,new_password:str):
     edit_response =send_request("PUT", url, "api/user/passedit", {
         "old_password": password,
         "new_password": new_password}, {"Authorization": f"Bearer {jwt}"})
-    print(edit_response.status_code, edit_response.text, " // EDIT")
+    print(edit_response.status_code, edit_response.text, " // EDIT PASSWORD")
     return edit_response
 
 def edit_user(first_name:str,last_name:str,email:str):
@@ -65,7 +65,7 @@ def edit_user(first_name:str,last_name:str,email:str):
         "first_name": first_name,
         "last_name": last_name,
         "email": email}, {"Authorization": f"Bearer {jwt}"})
-    print(edit_response.status_code, edit_response.text, " // EDIT")
+    print(edit_response.status_code, edit_response.text, " // EDIT USER")
     return edit_response
 
 print("----------CREATION AND DELETION TEST START----------")

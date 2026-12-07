@@ -1,2 +1,4 @@
-JWT_SECRET=""
-STRIPE_SECRET_KEY=""
+JWT_SECRET        =""
+STRIPE_SECRET_KEY =""
+TELEGRAM_BOT_TOKEN="" #Bot token, which will send you the order's content
+TELEGRAM_USER_ID  ="" #Your telegram user id
