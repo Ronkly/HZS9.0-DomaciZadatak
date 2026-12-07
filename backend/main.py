@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from types import SimpleNamespace
 from urllib.parse import urlsplit
+import requests
 
 from flask import Flask, request, jsonify, g, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -20,11 +21,8 @@ import stripe_service
 try:
     import config
 except ImportError:
-    config = SimpleNamespace(
-        DATABASE_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)), "database.db"),
-        JWT_SECRET=os.environ.get("JWT_SECRET") or "dev-jwt-secret",
-        STRIPE_SECRET_KEY=""
-    )
+    print("---------- You should create config.py file according to config.py.example ----------")
+    os.exit()
 
 
 app = Flask(__name__)
@@ -70,6 +68,13 @@ def get_json():
 
     return data
 
+def send_telegram_order_data(basket_entries, user):
+    requests.get(f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage", json={
+        "chat_id": config.TELEGRAM_USER_ID,
+        "text": f"New order from {user.first_name} {user.last_name} ({user.email}):\n" +
+                "\n".join([f"- {entry.item.name}: ${entry.item.price:.2f}" for entry in basket_entries]) +
+                f"\nTotal: ${database.calculate_basket_total(basket_entries):.2f}"
+    })
 
 def is_same_origin_url(url, origin):
     if not isinstance(url, str) or not isinstance(origin, str):
@@ -501,6 +506,7 @@ def verify_checkout_session():
         })
 
     basket_entries = database.get_user_basket(g.current_user.id)
+    send_telegram_order_data(basket_entries, g.current_user)
     basket_signature = metadata.get("basket_signature")
     basket_cleared = not basket_entries
     if (
@@ -647,7 +653,7 @@ def create_item():
         )
 
     return jsonify({
-        "success": True
+        "success": True, "item_id": item.item_id
     }), 201
 
 
