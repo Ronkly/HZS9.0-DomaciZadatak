@@ -90,7 +90,7 @@
 
 @media (max-width: 480px) {
 .korpa-row {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: 48px minmax(0, 1fr) auto auto;
   }
 }
 
@@ -103,7 +103,7 @@
 
 @media (max-width: 480px) {
 .korpa-remove {
-    grid-column: 2 / 4;
+    grid-column: 2 / 5;
     justify-self: end;
   }
 }

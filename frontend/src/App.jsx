@@ -169,8 +169,8 @@ function App() {
             {receipt.entries.length > 0 ? (
               <>
                 <ul className="receipt-list" aria-label="Kupljeni artikli">
-                  {receipt.entries.map((item) => (
-                    <li key={item.item_id}>
+                  {receipt.entries.map((item, index) => (
+                    <li key={`${item.item_id}-${index}`}>
                       <span>{item.name}</span>
                       <span className="price">{formatPrice(item.price)} RSD</span>
                     </li>
@@ -309,7 +309,8 @@ function App() {
       ) : (
         <section className="product-grid" aria-label="Artikli">
           {visible.map((item) => {
-            const inBasket = entries.some((entry) => entry.item_id === item.item_id)
+            const quantity = entries.filter((entry) => entry.item_id === item.item_id).length
+            const inBasket = quantity > 0
             return (
               <article className="product-card" key={item.item_id}>
                 <div className="product-visual" title={item.photo_path}>
@@ -323,19 +324,29 @@ function App() {
                   <h2>{item.name}</h2>
                   <div className="product-bottom">
                     <span className="price">{formatPrice(item.price)} RSD</span>
-                    <button
-                      className={`add-button${inBasket ? ' in-basket' : ''}`}
-                      type="button"
-                      aria-label={inBasket
-                        ? `Ukloni ${item.name} iz korpe`
-                        : `Dodaj ${item.name} u korpu`}
-                      onClick={() => (inBasket ? removeItem(item) : addItem(item))}
-                    >
-                      {inBasket ? '−' : '+'}
-                    </button>
+                    <div className="product-quantity" aria-label={`Količina ${item.name} u korpi`}>
+                      <button
+                        className="add-button quantity-button"
+                        type="button"
+                        aria-label={`Ukloni jedan ${item.name} iz korpe`}
+                        onClick={() => removeItem(item)}
+                        disabled={!inBasket}
+                      >
+                        −
+                      </button>
+                      <span className="quantity-count" aria-live="polite">{quantity}</span>
+                      <button
+                        className="add-button quantity-button"
+                        type="button"
+                        aria-label={`Dodaj jedan ${item.name} u korpu`}
+                        onClick={() => addItem(item)}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <span className={`product-flag${inBasket ? ' on' : ''}`}>
-                    {inBasket ? 'U korpi' : 'Dostupno'}
+                    {inBasket ? `U korpi: ${quantity}` : 'Dostupno'}
                   </span>
                 </div>
               </article>

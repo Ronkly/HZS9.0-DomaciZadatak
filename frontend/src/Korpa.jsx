@@ -68,8 +68,8 @@ export default function Korpa() {
       ) : (
         <>
           <ul className="korpa-list" aria-label="Artikli u korpi">
-            {entries.map((item) => (
-              <li className="korpa-row" key={item.item_id}>
+            {entries.map((item, index) => (
+              <li className="korpa-row" key={`${item.item_id}-${index}`}>
                 <span className="korpa-thumb" title={item.photo_path}>
                   {item.photo_path
                     ? <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
