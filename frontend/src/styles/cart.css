@@ -31,6 +31,12 @@
   letter-spacing: 0.1em;
 }
 
+.korpa-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .korpa-info {
   display: flex;
   min-width: 0;

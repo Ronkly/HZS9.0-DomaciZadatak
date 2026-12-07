@@ -129,6 +129,12 @@
   letter-spacing: 0.1em;
 }
 
+.item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .item-info {
   display: flex;
   min-width: 0;

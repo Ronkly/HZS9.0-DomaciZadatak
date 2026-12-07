@@ -5,6 +5,7 @@ import { formatPrice, useBasket } from './Store'
 import './styles/cart.css'
 import basketIcon from './Assets/Korpa.webp'
 import { getApiErrorMessage } from './api/client'
+import { itemApi } from './api/itemApi'
 import { paymentApi } from './api/paymentApi'
 import { getCheckoutReturnUrls } from './stripe'
 
@@ -60,7 +61,11 @@ export default function Korpa() {
           <ul className="korpa-list" aria-label="Artikli u korpi">
             {entries.map((item) => (
               <li className="korpa-row" key={item.item_id}>
-                <span className="korpa-thumb" title={item.photo_path}>.png</span>
+                <span className="korpa-thumb" title={item.photo_path}>
+                  {item.photo_path
+                    ? <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
+                    : '.png'}
+                </span>
                 <span className="korpa-info">
                   <strong>{item.name}</strong>
                   <span className="micro">{item.photo_path}</span>

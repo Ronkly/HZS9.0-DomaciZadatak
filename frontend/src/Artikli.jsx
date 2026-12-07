@@ -332,7 +332,11 @@ function Artikli() {
                 onChange={() => toggleSelect(item.item_id)}
                 aria-label={`Izaberi ${item.name}`}
               />
-              <span className="item-thumb" title={item.photo_path}>.png</span>
+              <span className="item-thumb" title={item.photo_path}>
+                {item.photo_path
+                  ? <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
+                  : '.png'}
+              </span>
               <span className="item-info">
                 <strong>{item.name}</strong>
                 <span className="micro">#{item.item_id} - {item.photo_path}</span>
