@@ -4,6 +4,8 @@ Web prodavnica merch-a za Belgrade Marathon. Korisnici mogu da pregledaju artikl
 
 GitHub: https://github.com/Ronkly/HZS9.0-DomaciZadatak
 
+Hostovano rešenje: http://104.128.128.92/
+
 U nastavku su navedeni obavezni i bonus zahtevi zadatka i način na koji su rešeni u aplikaciji.
 
 ## Funkcionalnosti
@@ -78,8 +80,9 @@ HZS9.0-DomaciZadatak/
 
 ```bash
 cd backend
-pip install -r requirements.txt
-copy config.py.example config.py
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python main.py
 ```
 
