@@ -4,29 +4,7 @@ import { getApiErrorMessage } from './api/client'
 
 const BasketContext = createContext(null)
 const SESSION_KEY = 'bm-session'
-const ACCOUNTS_KEY = 'bm-local-accounts'
 let toastSeq = 0
-
-const seedItems = [
-  { item_id: 1, name: 'BG Maraton majica 2027', price: 2490, photo_path: '/static/img/majica-2027.png' },
-  { item_id: 2, name: 'Muehova duks', price: 4990, photo_path: '/static/img/duks-mueh.png' },
-  { item_id: 3, name: 'Trkačka kapa', price: 1790, photo_path: '/static/img/kapa.png' },
-  { item_id: 4, name: 'Trkačke čarape', price: 990, photo_path: '/static/img/carape.png' },
-  { item_id: 5, name: 'BG flašica 750 ml', price: 1290, photo_path: '/static/img/flasica-750.png' },
-  { item_id: 6, name: 'Pojas za startni broj', price: 690, photo_path: '/static/img/pojas.png' },
-  { item_id: 7, name: 'Medalja replika 2026', price: 990, photo_path: '/static/img/medalja-2026.png' },
-  { item_id: 8, name: 'Senf', price: 1490, photo_path: '/static/img/senf.png' },
-  { item_id: 9, name: 'Poster ruta Beograd', price: 890, photo_path: '/static/img/poster-ruta.png' },
-]
-
-const seedAccounts = [
-  { id: 2, first_name: 'Senf', last_name: 'Mueholic', email: 'senf.mueholic@email.com', password: 'senf123', admin: true },
-  { id: 3, first_name: 'Nikola', last_name: 'Petrović', email: 'nikola.petrovic@email.com', password: 'nikola123', admin: false },
-  { id: 4, first_name: 'Ana', last_name: 'Kovačević', email: 'ana.kovacevic@email.com', password: 'ana12345', admin: false },
-  { id: 5, first_name: 'Marko', last_name: 'Ilić', email: 'marko.ilic@email.com', password: 'marko123', admin: false },
-  { id: 6, first_name: 'Jelena', last_name: 'Nikolić', email: 'jelena.nikolic@email.com', password: 'jelena123', admin: false },
-  { id: 7, first_name: 'Stefan', last_name: 'Đorđević', email: 'stefan.djordjevic@email.com', password: 'stefan123', admin: false },
-]
 
 export function formatPrice(value) {
   return value.toLocaleString('de-DE')

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, useBasket } from './Store'
+import { clearCheckoutCart, saveCheckoutCart } from './checkoutStorage'
 import './styles/cart.css'
 import basketIcon from './Assets/Korpa.webp'
 import { getApiErrorMessage } from './api/client'
@@ -20,6 +21,14 @@ export default function Korpa() {
       return
     }
 
+    if (!saveCheckoutCart(entries)) {
+      setStatus({
+        tone: 'bad',
+        text: 'Korpu nije moguće sačuvati za potvrdu kupovine. Proveri dozvole za skladište pregledača.',
+      })
+      return
+    }
+
     setCheckingOut(true)
     setStatus(null)
     try {
@@ -31,6 +40,7 @@ export default function Korpa() {
       }
       window.location.assign(checkoutUrl.href)
     } catch (error) {
+      clearCheckoutCart()
       setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
       setCheckingOut(false)
     }
@@ -105,14 +115,6 @@ export default function Korpa() {
               <p className={`auth-status ${status.tone}`} role="status">
                 {status.text}
                 {status.link && <> <Link className="auth-link" to="/prijava">Prijavi se</Link></>}
-                {status.simulate && (
-                  <>
-                    {' '}
-                    <button className="auth-link" type="button" onClick={simulatePayment}>
-                      Simuliraj uspešno plaćanje
-                    </button>
-                  </>
-                )}
               </p>
             )}
           </div>

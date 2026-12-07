@@ -5,9 +5,11 @@ import { formatPrice, useBasket } from './Store'
 import { getApiErrorMessage } from './api/client'
 import { itemApi } from './api/itemApi'
 import { paymentApi } from './api/paymentApi'
+import { clearCheckoutCart, readCheckoutCart } from './checkoutStorage'
 import { getCheckoutReturnInfo } from './stripe'
 import searchIcon from './Assets/search-button.svg'
 import './styles/store.css'
+import './styles/payment.css'
 
 function App() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -19,16 +21,27 @@ function App() {
   const [sort, setSort] = useState('default')
   const { entries, addItem, removeItem, jwt, refreshBasket } = useBasket()
   const payment = getCheckoutReturnInfo(`?${searchParams.toString()}`)
+  const [receipt, setReceipt] = useState(null)
   const [paymentVerification, setPaymentVerification] = useState(null)
   const paymentStatus = payment?.status
   const paymentSessionId = payment?.sessionId
 
   const dismissPayment = () => {
+    clearCheckoutCart()
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('payment')
     nextParams.delete('session_id')
     setSearchParams(nextParams, { replace: true })
   }
+
+  const closeReceipt = () => {
+    setReceipt(null)
+    dismissPayment()
+  }
+
+  useEffect(() => {
+    if (paymentStatus === 'cancelled') clearCheckoutCart()
+  }, [paymentStatus])
 
   useEffect(() => {
     if (paymentStatus !== 'success_redirect') return undefined
@@ -53,10 +66,17 @@ function App() {
           return
         }
 
+        const savedEntries = readCheckoutCart() || []
+        const nextReceipt = {
+          entries: savedEntries,
+          total: savedEntries.reduce((sum, entry) => sum + entry.price, 0),
+        }
+
         try {
           await refreshBasket()
         } catch (error) {
           if (!cancelled) {
+            setReceipt(nextReceipt)
             setPaymentVerification({
               sessionId: paymentSessionId,
               status: 'sync_error',
@@ -68,6 +88,7 @@ function App() {
         }
 
         if (!cancelled) {
+          setReceipt(nextReceipt)
           setPaymentVerification({
             sessionId: paymentSessionId,
             status: 'paid',
@@ -130,7 +151,64 @@ function App() {
 
   return (
     <Layout>
-      {payment && (
+      {receipt && (
+        <div className="receipt-overlay" role="presentation" onClick={closeReceipt}>
+          <section
+            className="receipt-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="receipt-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="receipt-head">
+              <span className="micro">Potvrđena kupovina, artikala: {receipt.entries.length}</span>
+              <h2 id="receipt-title">Plaćanje uspešno</h2>
+              <p>Stripe je potvrdio uplatu. Hvala na kupovini!</p>
+            </header>
+            {receipt.entries.length > 0 ? (
+              <>
+                <ul className="receipt-list" aria-label="Kupljeni artikli">
+                  {receipt.entries.map((item) => (
+                    <li key={item.item_id}>
+                      <span>{item.name}</span>
+                      <span className="price">{formatPrice(item.price)} RSD</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="receipt-total">
+                  <span className="micro">Ukupno</span>
+                  <strong className="price">{formatPrice(receipt.total)} RSD</strong>
+                </div>
+              </>
+            ) : (
+              <p className="micro">Detalji kupljenih artikala nisu dostupni u ovom pregledaču.</p>
+            )}
+            {currentPaymentVerification?.status === 'sync_error' && (
+              <p className="auth-status bad" role="alert">
+                Uplata je potvrđena, ali sinhronizacija korpe nije uspela: {currentPaymentVerification.message}
+              </p>
+            )}
+            {currentPaymentVerification?.status === 'paid' &&
+              !currentPaymentVerification.basketCleared && (
+                <p className="auth-status info" role="status">
+                  Uplata je potvrđena, ali server nije potvrdio da je korpa ispražnjena.
+                </p>
+              )}
+            <div className="receipt-actions">
+              <button
+                className="button button-dark"
+                type="button"
+                onClick={closeReceipt}
+                autoFocus
+              >
+                Nastavi kupovinu
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {payment && !receipt && (
         <div
           className={`payment-banner ${
             payment.status === 'cancelled'
