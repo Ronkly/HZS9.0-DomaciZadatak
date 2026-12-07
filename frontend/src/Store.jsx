@@ -46,6 +46,22 @@ export function BasketProvider({ children }) {
   })
   const timers = useRef(new Map())
 
+  const setSession = (nextSession) => {
+    setSessionState(nextSession)
+    if (nextSession) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+    } else {
+      localStorage.removeItem(SESSION_KEY)
+    }
+  }
+
+  const signOut = () => {
+    localStorage.removeItem('jwt_token')
+    setJwt(null)
+    setSession(null)
+    setBasketError('')
+  }
+
   useEffect(() => () => {
     timers.current.forEach(clearTimeout)
     timers.current.clear()
@@ -186,6 +202,7 @@ export function BasketProvider({ children }) {
     notify: pushToast,
     session,
     setSession,
+    signOut,
   }
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>

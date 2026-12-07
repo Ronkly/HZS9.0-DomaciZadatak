@@ -10,7 +10,7 @@ export default function Prijava() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const { signIn } = useBasket()
+  const { signIn, session, setSession, signOut } = useBasket()
   const navigate = useNavigate()
 
   const onSubmit = async (event) => {
@@ -20,7 +20,9 @@ export default function Prijava() {
 
     try {
       const result = await userApi.login({ email, password })
+      const user = await userApi.me(result.jwt_token)
       await signIn(result.jwt_token)
+      setSession({ user, local: false })
       navigate('/')
     } catch (error) {
       setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
@@ -37,9 +39,7 @@ export default function Prijava() {
       </section>
 
       <div className="payment-banner info" role="status">
-        <span>
-          Lokalni režim: prijava radi bez servera i koristi naloge sačuvane u ovom pregledaču.
-        </span>
+        <span>Prijava se obavlja preko servera.</span>
       </div>
 
       <section className="auth-wrap" aria-labelledby="login-title">
@@ -59,13 +59,9 @@ export default function Prijava() {
                 <span className="mono">{session.local ? 'lokalna' : 'serverska'}</span>
               </div>
               <div className="drawer-actions">
-                {session.user.admin && (
-                  <>
-                    <Link className="button button-outline" to="/artikli">Artikli</Link>
-                  </>
-                )}
+                {session.user.admin && <Link className="button button-outline" to="/artikli">Artikli</Link>}
                 <Link className="button button-outline" to="/korpa">Korpa</Link>
-                <button className="button button-red" type="button" onClick={logout}>Odjava</button>
+                <button className="button button-red" type="button" onClick={signOut}>Odjava</button>
               </div>
             </>
           ) : (
@@ -73,48 +69,45 @@ export default function Prijava() {
               <h2 id="login-title">Prijavi se</h2>
               <p className="auth-sub">Pristupi svojim porudžbinama i sačuvanoj korpi.</p>
 
-          <form className="auth-form" onSubmit={onSubmit}>
-            <label className="auth-field">
-              <span className="micro">Email</span>
-              <input
-                type="email"
-                name="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="ime@primer.rs"
-                autoComplete="email"
-                required
-              />
-            </label>
+              <form className="auth-form" onSubmit={onSubmit}>
+                <label className="auth-field">
+                  <span className="micro">Email</span>
+                  <input
+                    type="email"
+                    name="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="ime@primer.rs"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
 
-            <label className="auth-field">
-              <span className="micro">Lozinka</span>
-              <input
-                type="password"
-                name="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                required
-              />
-            </label>
+                <label className="auth-field">
+                  <span className="micro">Lozinka</span>
+                  <input
+                    type="password"
+                    name="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
 
-                {status && <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>}
+                {status && <p className={`auth-status ${status.tone}`} role="alert">{status.text}</p>}
 
-            {status && (
-              <p className={`auth-status ${status.tone}`} role="alert">{status.text}</p>
-            )}
-
-            <button className="button button-red auth-full" type="submit" disabled={submitting}>
-              {submitting ? 'Prijava…' : 'Prijavi se'}
-            </button>
-          </form>
+                <button className="button button-red auth-full" type="submit" disabled={submitting}>
+                  {submitting ? 'Prijava…' : 'Prijavi se'}
+                </button>
+              </form>
 
               <div className="auth-divider"><span className="micro">ili</span></div>
 
               <Link className="button button-outline auth-full" to="/registracija">Napravi nalog</Link>
-
+            </>
+          )}
         </div>
       </section>
     </Layout>
