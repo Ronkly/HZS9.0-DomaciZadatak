@@ -2,10 +2,36 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
+import { getApiErrorMessage } from './api/client'
+import { paymentApi } from './api/paymentApi'
+import { getCheckoutReturnUrls } from './stripe'
 
 export default function Korpa() {
-  const { entries, count, total, removeItem, clearBasket } = useBasket()
+  const { entries, count, total, removeItem, clearBasket, jwt, basketError } = useBasket()
   const [status, setStatus] = useState(null)
+  const [checkingOut, setCheckingOut] = useState(false)
+
+  const onCheckout = async () => {
+    if (!jwt) {
+      setStatus({ tone: 'bad', text: 'Prijavi se pre nego što nastaviš na plaćanje.' })
+      return
+    }
+
+    setCheckingOut(true)
+    setStatus(null)
+    try {
+      const { success_url, cancel_url } = getCheckoutReturnUrls()
+      const result = await paymentApi.createCheckoutSession(success_url, cancel_url, jwt)
+      const checkoutUrl = new URL(result.checkout_url)
+      if (checkoutUrl.protocol !== 'https:') {
+        throw new Error('Stripe checkout URL must use HTTPS')
+      }
+      window.location.assign(checkoutUrl.href)
+    } catch (error) {
+      setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+      setCheckingOut(false)
+    }
+  }
 
   return (
     <Layout>
@@ -13,6 +39,12 @@ export default function Korpa() {
         <h1 id="cart-title">Korpa</h1>
         <span className="micro">{plural(count, 'artikal', 'artikla', 'artikala')}</span>
       </section>
+
+      {basketError && (
+        <p className="auth-status bad" role="alert">
+          Korpa nije uspela da se sinhronizuje sa serverom: {basketError}
+        </p>
+      )}
 
       {count === 0 ? (
         <div className="empty-state">
@@ -55,12 +87,10 @@ export default function Korpa() {
               <button
                 className="button button-red"
                 type="button"
-                onClick={() => setStatus({
-                  tone: 'info',
-                  text: 'Plaćanje još nije povezano: Stripe merge je u toku.',
-                })}
+                onClick={onCheckout}
+                disabled={checkingOut}
               >
-                Nastavi na plaćanje
+                {checkingOut ? 'Preusmeravanje…' : 'Nastavi na plaćanje'}
               </button>
             </div>
             {status && (

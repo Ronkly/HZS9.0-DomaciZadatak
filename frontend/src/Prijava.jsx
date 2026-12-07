@@ -1,7 +1,34 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import Layout from './Components/Layout'
+import { getApiErrorMessage } from './api/client'
+import { userApi } from './api/userApi'
+import { useBasket } from './Store'
 
 export default function Prijava() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [status, setStatus] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const { signIn } = useBasket()
+  const navigate = useNavigate()
+
+  const onSubmit = async (event) => {
+    event.preventDefault()
+    setSubmitting(true)
+    setStatus(null)
+
+    try {
+      const result = await userApi.login({ email, password })
+      await signIn(result.jwt_token)
+      navigate('/')
+    } catch (error) {
+      setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <Layout>
       <section className="section-bar" aria-labelledby="account-title">
@@ -14,15 +41,31 @@ export default function Prijava() {
           <h2 id="login-title">Prijavi se</h2>
           <p className="auth-sub">Pristupi svojim porudžbinama i sačuvanoj korpi.</p>
 
-          <form className="auth-form" onSubmit={(event) => event.preventDefault()}>
+          <form className="auth-form" onSubmit={onSubmit}>
             <label className="auth-field">
               <span className="micro">Email</span>
-              <input type="email" name="email" placeholder="ime@primer.rs" autoComplete="email" required />
+              <input
+                type="email"
+                name="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="ime@primer.rs"
+                autoComplete="email"
+                required
+              />
             </label>
 
             <label className="auth-field">
               <span className="micro">Lozinka</span>
-              <input type="password" name="password" placeholder="••••••••" autoComplete="current-password" required />
+              <input
+                type="password"
+                name="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                required
+              />
             </label>
 
             <div className="auth-row">
@@ -32,14 +75,19 @@ export default function Prijava() {
               <button className="auth-link" type="button">Zaboravljena lozinka?</button>
             </div>
 
-            <button className="button button-red auth-full" type="submit">Prijavi se</button>
+            {status && (
+              <p className={`auth-status ${status.tone}`} role="alert">{status.text}</p>
+            )}
+
+            <button className="button button-red auth-full" type="submit" disabled={submitting}>
+              {submitting ? 'Prijava…' : 'Prijavi se'}
+            </button>
           </form>
 
           <div className="auth-divider"><span className="micro">ili</span></div>
 
           <Link className="button button-outline auth-full" to="/registracija">Napravi nalog</Link>
 
-          <p className="auth-note micro">Prijava još nije povezana sa serverom</p>
         </div>
       </section>
     </Layout>

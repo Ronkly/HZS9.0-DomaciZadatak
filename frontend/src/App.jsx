@@ -1,23 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Layout from './Components/Layout'
 import { formatPrice, plural, useBasket } from './Store'
-
-const items = [
-  { item_id: 1, name: 'BG Maraton majica 2027', price: 2490, photo_path: '/static/img/majica-2027.png' },
-  { item_id: 2, name: 'Muehova duks', price: 4990, photo_path: '/static/img/duks-mueh.png' },
-  { item_id: 3, name: 'Trkačka kapa', price: 1790, photo_path: '/static/img/kapa.png' },
-  { item_id: 4, name: 'Trkačke čarape', price: 990, photo_path: '/static/img/carape.png' },
-  { item_id: 5, name: 'BG flašica 750 ml', price: 1290, photo_path: '/static/img/flasica-750.png' },
-  { item_id: 6, name: 'Pojas za startni broj', price: 690, photo_path: '/static/img/pojas.png' },
-  { item_id: 7, name: 'Medalja replika 2026', price: 990, photo_path: '/static/img/medalja-2026.png' },
-  { item_id: 8, name: 'Senf', price: 1490, photo_path: '/static/img/senf.png' },
-  { item_id: 9, name: 'Poster ruta Beograd', price: 890, photo_path: '/static/img/poster-ruta.png' },
-]
+import { getApiErrorMessage } from './api/client'
+import { itemApi } from './api/itemApi'
 
 function App() {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('default')
   const { entries, addItem, removeItem } = useBasket()
+
+  useEffect(() => {
+    let cancelled = false
+
+    itemApi.list()
+      .then((data) => {
+        if (!cancelled) setItems(data)
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(getApiErrorMessage(requestError))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
 
   const needle = query.trim().toLowerCase()
   const visible = items
@@ -71,7 +84,26 @@ function App() {
         </button>
       </div>
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <div className="empty-state" role="status">
+          <p>Загружаем товары…</p>
+        </div>
+      ) : error ? (
+        <div className="empty-state" role="alert">
+          <p>Не удалось загрузить товары: {error}</p>
+          <button
+            className="button button-dark"
+            type="button"
+            onClick={() => {
+              setError('')
+              setLoading(true)
+              setReloadKey((key) => key + 1)
+            }}
+          >
+            Попробовать снова
+          </button>
+        </div>
+      ) : visible.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon">.ico-pretraga</span>
           <p>Nema rezultata za „{query.trim()}“.</p>
@@ -86,7 +118,11 @@ function App() {
             return (
               <article className="product-card" key={item.item_id}>
                 <div className="product-visual" title={item.photo_path}>
-                  <span className="image-placeholder">.png</span>
+                  {item.photo_path ? (
+                    <img src={itemApi.getPhotoUrl(item.photo_path)} alt={item.name} />
+                  ) : (
+                    <span className="image-placeholder">.png</span>
+                  )}
                 </div>
                 <div className="product-content">
                   <h2>{item.name}</h2>

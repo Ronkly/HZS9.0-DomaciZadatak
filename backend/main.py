@@ -20,13 +20,17 @@ import stripe_service
 try:
     import config
 except ImportError:
-    config = SimpleNamespace(JWT_SECRET="", STRIPE_SECRET_KEY="")
+    config = SimpleNamespace(
+        DATABASE_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)), "database.db"),
+        JWT_SECRET=os.environ.get("JWT_SECRET") or "dev-jwt-secret",
+        STRIPE_SECRET_KEY=""
+    )
 
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 90 * 1024 * 1024
 JWT_SECRET = (
-    getattr(config, "JWT_SECRET", "")
+    config.JWT_SECRET
     or os.environ.get("JWT_SECRET", "")
 )
 if not JWT_SECRET:
@@ -35,7 +39,6 @@ if not JWT_SECRET:
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 ALLOWED_IMAGE_EXTENSIONS = {".gif", ".jpeg", ".jpg", ".png", ".webp"}
-_db_initialized = False
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -44,11 +47,6 @@ def handle_upload_too_large(error):
 
 @app.before_request
 def before_request():
-    global _db_initialized
-    if not _db_initialized:
-        database.initialize_database()
-        _db_initialized = True
-
     database.connect_database()
 
 
@@ -668,32 +666,14 @@ def get_uploaded_file(filename):
     upload_folder = os.path.join(app.static_folder, "uploads")
     return send_from_directory(upload_folder, filename)
 
-def parse_positive_int(value):
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value if value > 0 else None
-    if isinstance(value, str):
-        stripped = value.strip()
-        if not stripped:
-            return None
-        try:
-            parsed = int(stripped)
-        except ValueError:
-            return None
-        return parsed if parsed > 0 else None
-    return None
-
-
 @app.route("/api/item/read", methods=["GET"])
 def read_item():
-    raw_item_id = request.args.get("item_id")
-    if raw_item_id is None:
-        data = get_json()
-        raw_item_id = data.get("item_id") if data is not None else None
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
 
-    item_id = parse_positive_int(raw_item_id)
-    if item_id is None:
+    item_id = data.get("item_id")
+    if type(item_id) is not int or item_id <= 0:
         return json_error("Invalid item ID")
 
     item = database.get_item_by_id(item_id)

@@ -9,8 +9,16 @@ export interface Item {
 
 export const itemApi = {
     read: async (item_id: number): Promise<{ name: string; price: number; photo_path: string }> => {
-        const res = await apiClient.get("/item/read", { params: { item_id } });
-        return res.data;
+        const items = await itemApi.list();
+        const item = items.find((entry) => entry.item_id === item_id);
+        if (!item) {
+            throw new Error("Item not found");
+        }
+        return {
+            name: item.name,
+            price: item.price,
+            photo_path: item.photo_path,
+        };
     },
     list: async (): Promise<Item[]> => {
         const res = await apiClient.get("/item/list");

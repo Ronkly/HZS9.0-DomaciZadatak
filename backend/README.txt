@@ -65,7 +65,7 @@ Api endpoints backend implements:
         
 
     GET    /api/item/read   
-        <-query param: item_id:int (or json keys: item_id:int)
+        <-json keys: item_id:int
         ->json keys: name:str, price:float, photo_path:str
 
     GET    /api/item/list

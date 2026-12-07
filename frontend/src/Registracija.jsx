@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
+import { getApiErrorMessage } from './api/client'
+import { userApi } from './api/userApi'
 
 const emptyForm = {
   first_name: '',
@@ -15,6 +17,7 @@ export default function Registracija() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [status, setStatus] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const confirmTyped = form.password_confirm.length > 0
   const passwordsMatch = form.password === form.password_confirm
@@ -24,13 +27,28 @@ export default function Registracija() {
     setStatus(null)
   }
 
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
     if (!passwordsMatch) {
       setStatus({ tone: 'bad', text: 'Lozinke se ne poklapaju. Proveri unos pa pokušaj ponovo.' })
       return
     }
-    setStatus({ tone: 'info', text: 'Podaci su validni. Slanje ka serveru još nije aktivno.' })
+
+    setSubmitting(true)
+    setStatus(null)
+    try {
+      await userApi.register({
+        first_name: form.first_name,
+        last_name: form.last_name,
+        email: form.email,
+        password: form.password,
+      })
+      setStatus({ tone: 'info', text: 'Nalog je napravljen. Sada možeš da se prijaviš.' })
+    } catch (error) {
+      setStatus({ tone: 'bad', text: getApiErrorMessage(error) })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -141,7 +159,9 @@ export default function Registracija() {
               <p className={`auth-status ${status.tone}`} role="status">{status.text}</p>
             )}
 
-            <button className="button button-red auth-full" type="submit">Napravi nalog</button>
+            <button className="button button-red auth-full" type="submit" disabled={submitting}>
+              {submitting ? 'Pravljenje naloga…' : 'Napravi nalog'}
+            </button>
           </form>
 
           <p className="auth-switch">Već imaš nalog? <Link to="/prijava">Prijavi se</Link></p>

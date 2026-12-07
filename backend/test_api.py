@@ -20,15 +20,14 @@ class BackendApiTests(unittest.TestCase):
         self.orig_db = database.db
         self.orig_db_path = database.DATABASE_PATH
         self.orig_static_folder = main.app.static_folder
-        self.orig_db_initialized = main._db_initialized
 
         database.DATABASE_PATH = self.db_path
         database.db.init(
             self.db_path,
             pragmas={"foreign_keys": 1, "journal_mode": "wal"}
         )
+        database.initialize_database()
         main.app.static_folder = self.static_dir
-        main._db_initialized = False
 
         self.client = main.app.test_client()
 
@@ -41,7 +40,6 @@ class BackendApiTests(unittest.TestCase):
             pragmas={"foreign_keys": 1, "journal_mode": "wal"}
         )
         main.app.static_folder = self.orig_static_folder
-        main._db_initialized = self.orig_db_initialized
         self.temp_dir.cleanup()
 
     def login(self, email, password):
@@ -145,23 +143,19 @@ class BackendApiTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         item_id = items[0]["item_id"]
 
-        # Query-param GET (how axios itemApi.read sends it)
-        read_query = self.client.get(f"/api/item/read?item_id={item_id}")
-        self.assertEqual(read_query.status_code, 200)
-        self.assertEqual(read_query.get_json(), {
+        # JSON body GET (backend contract)
+        read_json = self.client.get("/api/item/read", json={"item_id": item_id})
+        self.assertEqual(read_json.status_code, 200)
+        self.assertEqual(read_json.get_json(), {
             "name": "Maraton Majica",
             "price": 19.99,
             "photo_path": photo_path
         })
 
-        # Invalid query-param values return 400 instead of 500
-        self.assertEqual(self.client.get("/api/item/read?item_id=abc").status_code, 400)
-        self.assertEqual(self.client.get("/api/item/read?item_id=0").status_code, 400)
+        # Invalid/missing JSON body returns 400 instead of 500
+        self.assertEqual(self.client.get("/api/item/read", json={"item_id": "abc"}).status_code, 400)
+        self.assertEqual(self.client.get("/api/item/read", json={"item_id": 0}).status_code, 400)
         self.assertEqual(self.client.get("/api/item/read").status_code, 400)
-
-        # Backwards-compatible JSON body GET
-        read_json = self.client.get("/api/item/read", json={"item_id": item_id})
-        self.assertEqual(read_json.status_code, 200)
 
     def test_basket_and_checkout_flow(self):
         self.client.post(
