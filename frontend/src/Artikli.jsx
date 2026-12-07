@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Layout from './Components/Layout'
-import { formatPrice, useBasket } from './Store'
+import { formatPrice } from './formatPrice'
+import { useBasket } from './useBasket'
 import { getApiErrorMessage } from './api/client'
 import { adminApi } from './api/adminApi'
 import { itemApi } from './api/itemApi'

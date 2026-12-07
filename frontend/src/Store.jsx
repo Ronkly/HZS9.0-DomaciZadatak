@@ -1,14 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { basketApi } from './api/basketApi'
 import { getApiErrorMessage } from './api/client'
+import BasketContext from './BasketContext'
 
-const BasketContext = createContext(null)
 const SESSION_KEY = 'bm-session'
 let toastSeq = 0
-
-export function formatPrice(value) {
-  return value.toLocaleString('de-DE')
-}
 
 export function BasketProvider({ children }) {
   const [entries, setEntries] = useState([])
@@ -209,8 +205,4 @@ export function BasketProvider({ children }) {
   }
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>
-}
-
-export function useBasket() {
-  return useContext(BasketContext)
 }

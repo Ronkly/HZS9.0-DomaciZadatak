@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { useBasket } from '../Store'
+import { useBasket } from '../useBasket'
 import basketIcon from '../Assets/Korpa.webp'
 import activeBasketIcon from '../Assets/BelaKorpa.webp'
 import homeIcon from '../Assets/Kuca.webp'
@@ -25,17 +25,20 @@ const navItems = [
 ]
 
 function Layout({ children }) {
-  const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
+  return <LayoutContent key={pathname}>{children}</LayoutContent>
+}
+
+function LayoutContent({ children }) {
+  const [menuOpen, setMenuOpen] = useState(false)
   const { count, toasts, dismissToast, session } = useBasket()
   const visibleNavItems = navItems.filter(
     (item) => item.to !== '/artikli' || session?.user?.admin
   )
 
   useEffect(() => {
-    setMenuOpen(false)
     window.scrollTo(0, 0)
-  }, [pathname])
+  }, [])
 
   useEffect(() => {
     const onKey = (event) => {
