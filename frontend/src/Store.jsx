@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { basketApi } from './api/basketApi'
 import { getApiErrorMessage } from './api/client'
 
@@ -45,6 +45,7 @@ export function BasketProvider({ children }) {
     }
   })
   const timers = useRef(new Map())
+  const basketReadVersion = useRef(0)
 
   const setSession = (nextSession) => {
     setSessionState(nextSession)
@@ -71,15 +72,18 @@ export function BasketProvider({ children }) {
     if (!jwt) return undefined
 
     let cancelled = false
+    const requestVersion = ++basketReadVersion.current
     basketApi.read(jwt)
       .then(({ items }) => {
-        if (!cancelled) {
+        if (!cancelled && requestVersion === basketReadVersion.current) {
           setEntries(items)
           setBasketError('')
         }
       })
       .catch((error) => {
-        if (!cancelled) setBasketError(getApiErrorMessage(error))
+        if (!cancelled && requestVersion === basketReadVersion.current) {
+          setBasketError(getApiErrorMessage(error))
+        }
       })
 
     return () => {
@@ -187,6 +191,26 @@ export function BasketProvider({ children }) {
     pushToast('Korpa je ispražnjena.', jwt ? undefined : () => setEntries(previous))
   }
 
+  const refreshBasket = useCallback(async () => {
+    if (!jwt) {
+      throw new Error('Sign in before refreshing the basket')
+    }
+
+    const requestVersion = ++basketReadVersion.current
+    try {
+      const { items } = await basketApi.read(jwt)
+      if (requestVersion === basketReadVersion.current) {
+        setEntries(items)
+        setBasketError('')
+      }
+    } catch (error) {
+      if (requestVersion === basketReadVersion.current) {
+        setBasketError(getApiErrorMessage(error))
+      }
+      throw error
+    }
+  }, [jwt])
+
   const value = {
     entries,
     count: entries.length,
@@ -194,6 +218,7 @@ export function BasketProvider({ children }) {
     addItem,
     removeItem,
     clearBasket,
+    refreshBasket,
     jwt,
     signIn,
     basketError,

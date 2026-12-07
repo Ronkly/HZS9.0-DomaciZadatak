@@ -167,6 +167,12 @@
   letter-spacing: 0.12em;
 }
 
+.item-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
 @media (max-width: 980px) {
 .item-row {
     grid-template-columns: 22px 48px minmax(0, 1fr) auto;

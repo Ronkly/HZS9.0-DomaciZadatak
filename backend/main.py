@@ -418,6 +418,73 @@ def create_checkout_session():
     }), 200
 
 
+@app.route(
+    "/api/payment/verify-checkout-session",
+    methods=["POST"]
+)
+@require_auth
+def verify_checkout_session():
+    data = get_json()
+    if data is None:
+        return json_error("Expected JSON object")
+
+    session_id = data.get("session_id")
+    if not isinstance(session_id, str) or not session_id.strip():
+        return json_error("Invalid checkout session ID")
+
+    try:
+        session = stripe_service.retrieve_checkout_session(session_id)
+    except stripe_service.StripeConfigurationError:
+        app.logger.exception("Stripe is not configured")
+        return json_error("Payment service is not configured", 503)
+    except stripe_service.StripeCheckoutError:
+        app.logger.exception("Could not verify Stripe checkout session")
+        return json_error("Could not verify checkout session", 502)
+
+    user_id = str(g.current_user.id)
+    metadata = getattr(session, "metadata", {}) or {}
+    metadata_to_dict = getattr(metadata, "to_dict", None)
+    if callable(metadata_to_dict):
+        metadata = metadata_to_dict()
+    if not isinstance(metadata, dict):
+        return json_error("Invalid checkout session metadata", 502)
+
+    if (
+        getattr(session, "mode", None) != "payment"
+        or getattr(session, "client_reference_id", None) != user_id
+        or metadata.get("user_id") != user_id
+    ):
+        return json_error("Checkout session does not belong to this user", 403)
+
+    payment_status = getattr(session, "payment_status", None)
+    if payment_status != "paid":
+        return jsonify({
+            "success": True,
+            "payment_status": payment_status,
+            "basket_cleared": False,
+        })
+
+    basket_entries = database.get_user_basket(g.current_user.id)
+    basket_signature = metadata.get("basket_signature")
+    basket_cleared = not basket_entries
+    if (
+        basket_entries
+        and basket_signature
+        and basket_signature == stripe_service.get_basket_signature(basket_entries)
+    ):
+        database.clear_basket_entries(
+            g.current_user.id,
+            [entry.id for entry in basket_entries]
+        )
+        basket_cleared = True
+
+    return jsonify({
+        "success": True,
+        "payment_status": payment_status,
+        "basket_cleared": basket_cleared,
+    })
+
+
 @app.route("/api/item/list", methods=["GET"])
 def list_items():
     return jsonify({

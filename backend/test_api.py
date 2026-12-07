@@ -212,17 +212,88 @@ class BackendApiTests(unittest.TestCase):
                 {"success": True, "checkout_url": "https://checkout.stripe.com/c/pay/test"}
             )
 
-        self.assertEqual(
-            self.client.delete("/api/basket/remove", headers=user_headers, json={"item_id": item_id}).status_code,
-            200
+        checkout_session = SimpleNamespace(
+            mode="payment",
+            payment_status="unpaid",
+            client_reference_id=create_session.call_args.kwargs["client_reference_id"],
+            metadata=create_session.call_args.kwargs["metadata"]
         )
-        self.assertEqual(
-            self.client.delete("/api/basket/remove", headers=user_headers, json={"item_id": item_id}).status_code,
-            200
-        )
+        with patch.object(
+            main.stripe_service.config,
+            "STRIPE_SECRET_KEY",
+            "sk_test_placeholder",
+            create=True
+        ), patch(
+            "stripe_service.stripe.checkout.Session.retrieve",
+            return_value=checkout_session
+        ):
+            checkout_session.client_reference_id = "another-user"
+            checkout_session.metadata = {"user_id": "another-user"}
+            not_owned = self.client.post(
+                "/api/payment/verify-checkout-session",
+                headers=user_headers,
+                json={"session_id": "cs_test_checkout"}
+            )
+            self.assertEqual(not_owned.status_code, 403)
+
+            checkout_session.client_reference_id = create_session.call_args.kwargs[
+                "client_reference_id"
+            ]
+            checkout_session.metadata = main.stripe_service.stripe.StripeObject.construct_from(
+                create_session.call_args.kwargs["metadata"],
+                None
+            )
+            pending = self.client.post(
+                "/api/payment/verify-checkout-session",
+                headers=user_headers,
+                json={"session_id": "cs_test_checkout"}
+            )
+            self.assertEqual(pending.status_code, 200)
+            self.assertFalse(pending.get_json()["basket_cleared"])
+
+            pending_basket = self.client.get(
+                "/api/basket/read",
+                headers=user_headers
+            ).get_json()
+            self.assertEqual(pending_basket["item_count"], 2)
+
+            checkout_session.payment_status = "paid"
+            paid = self.client.post(
+                "/api/payment/verify-checkout-session",
+                headers=user_headers,
+                json={"session_id": "cs_test_checkout"}
+            )
+            self.assertEqual(paid.status_code, 200)
+            self.assertTrue(paid.get_json()["basket_cleared"])
+
+            cleared_basket = self.client.get(
+                "/api/basket/read",
+                headers=user_headers
+            ).get_json()
+            self.assertEqual(cleared_basket["item_count"], 0)
+
+            repeated_verification = self.client.post(
+                "/api/payment/verify-checkout-session",
+                headers=user_headers,
+                json={"session_id": "cs_test_checkout"}
+            )
+            self.assertTrue(repeated_verification.get_json()["basket_cleared"])
+
+            self.client.post(
+                "/api/basket/add",
+                headers=user_headers,
+                json={"item_id": item_id}
+            )
+            after_new_item = self.client.post(
+                "/api/payment/verify-checkout-session",
+                headers=user_headers,
+                json={"session_id": "cs_test_checkout"}
+            )
+            self.assertFalse(after_new_item.get_json()["basket_cleared"])
+
         empty_basket = self.client.get("/api/basket/read", headers=user_headers).get_json()
-        self.assertEqual(empty_basket["item_count"], 0)
-        self.assertEqual(empty_basket["total_price"], 0)
+        self.assertEqual(empty_basket["item_count"], 1)
+        self.assertEqual(empty_basket["total_price"], 19.99)
 
 
 if __name__ == "__main__":

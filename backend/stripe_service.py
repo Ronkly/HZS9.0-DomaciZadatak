@@ -1,3 +1,4 @@
+import hashlib
 import os
 from decimal import Decimal, ROUND_HALF_UP
 from types import SimpleNamespace
@@ -16,6 +17,32 @@ class StripeConfigurationError(RuntimeError):
 
 class StripeCheckoutError(RuntimeError):
     pass
+
+
+def get_basket_signature(basket_entries):
+    entry_ids = sorted(entry.id for entry in basket_entries)
+    return hashlib.sha256(
+        ",".join(str(entry_id) for entry_id in entry_ids).encode("ascii")
+    ).hexdigest()
+
+
+def retrieve_checkout_session(session_id):
+    secret_key = (
+        getattr(config, "STRIPE_SECRET_KEY", "")
+        or os.environ.get("STRIPE_SECRET_KEY", "")
+    )
+    if not secret_key:
+        raise StripeConfigurationError(
+            "STRIPE_SECRET_KEY is required in config.py"
+        )
+
+    stripe.api_key = secret_key
+    try:
+        return stripe.checkout.Session.retrieve(session_id)
+    except stripe.StripeError as error:
+        raise StripeCheckoutError(
+            "Stripe could not retrieve the checkout session"
+        ) from error
 
 
 def create_checkout_session(
@@ -53,7 +80,7 @@ def create_checkout_session(
 
         line_items.append({
             "price_data": {
-                "currency": "eur",
+                "currency": "rsd",
                 "product_data": {
                     "name": item.name
                 },
@@ -69,7 +96,10 @@ def create_checkout_session(
             line_items=line_items,
             client_reference_id=str(user_id),
             customer_email=customer_email,
-            metadata={"user_id": str(user_id)},
+            metadata={
+                "user_id": str(user_id),
+                "basket_signature": get_basket_signature(basket_entries),
+            },
             success_url=success_url,
             cancel_url=cancel_url
         )

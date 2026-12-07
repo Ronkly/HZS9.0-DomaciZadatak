@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Layout from './Components/Layout'
-import { formatPrice, plural, useBasket } from './Store'
+import { formatPrice, useBasket } from './Store'
 import './styles/cart.css'
 import basketIcon from './Assets/Korpa.webp'
 import { getApiErrorMessage } from './api/client'
@@ -81,7 +81,7 @@ export default function Korpa() {
             <div className="korpa-total">
               <span className="micro">Ukupno</span>
               <strong className="price">{formatPrice(total)} RSD</strong>
-              <span className="micro">Plaćanje: lokalna demo-simulacija</span>
+              <span className="micro">Cene su u RSD; Stripe konvertuje sredstva u valutu isplate naloga.</span>
             </div>
             <div className="korpa-actions">
               <button className="button button-outline" type="button" onClick={() => clearBasket()}>

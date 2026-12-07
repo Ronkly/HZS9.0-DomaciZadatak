@@ -88,7 +88,13 @@ Api endpoints backend implements:
         <-json keys: success_url:str, cancel_url:str
         ->json keys: success:bool, checkout_url:str
         // Uses the authenticated user's basket and item prices from the database.
+        // Charges in RSD; Stripe converts funds to the account's settlement currency.
         // Return URLs must share the request Origin.
+
+    POST   /api/payment/verify-checkout-session //requirejwt
+        <-json keys: session_id:str
+        ->json keys: success:bool, payment_status:str, basket_cleared:bool
+        // Verifies payment with Stripe and clears only the unchanged basket snapshot.
 
 
 DataBase scheme:
@@ -100,5 +106,6 @@ DataBase scheme:
 Put STRIPE_SECRET_KEY in the local config.py file and never commit that file.
 The backend accepts same-origin return URLs from the frontend request; it does
 not configure or construct frontend URLs. Checkout session creation does not
-confirm payment or create an order; verify payment with a Stripe webhook before
-fulfilling an order or clearing the basket.
+confirm payment or create an order. The success return is verified against
+Stripe before clearing the unchanged basket snapshot; use a Stripe webhook
+before fulfilling orders.

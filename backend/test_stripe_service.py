@@ -22,6 +22,7 @@ class StripeCheckoutTests(unittest.TestCase):
         )
         basket = [
             SimpleNamespace(
+                id=1,
                 item=SimpleNamespace(name="Shirt", price=19.99)
             )
         ]
@@ -39,7 +40,7 @@ class StripeCheckoutTests(unittest.TestCase):
             mode="payment",
             line_items=[{
                 "price_data": {
-                    "currency": "eur",
+                    "currency": "rsd",
                     "product_data": {"name": "Shirt"},
                     "unit_amount": 1999
                 },
@@ -47,7 +48,10 @@ class StripeCheckoutTests(unittest.TestCase):
             }],
             client_reference_id="42",
             customer_email="buyer@example.com",
-            metadata={"user_id": "42"},
+            metadata={
+                "user_id": "42",
+                "basket_signature": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+            },
             success_url="http://localhost:5173/?payment=success",
             cancel_url="http://localhost:5173/?payment=cancelled"
         )

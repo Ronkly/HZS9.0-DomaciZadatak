@@ -426,6 +426,19 @@ def clear_basket(user_id):
         .execute()
     )
 
+def clear_basket_entries(user_id, basket_entry_ids):
+    if not basket_entry_ids:
+        return 0
+
+    return (
+        Basket.delete()
+        .where(
+            (Basket.user == user_id) &
+            (Basket.id.in_(basket_entry_ids))
+        )
+        .execute()
+    )
+
 def create_order(user_id):
     user = get_user_by_id(user_id)
 
