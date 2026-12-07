@@ -2,27 +2,63 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, useBasket } from './Store'
+import { readCheckoutCart, takeCheckoutCart } from './checkoutStorage'
 import { getCheckoutReturnInfo } from './stripe'
 import './styles/store.css'
+import './styles/payment.css'
 
 function App() {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('default')
   const [payment, setPayment] = useState(() => getCheckoutReturnInfo())
+  const [receipt, setReceipt] = useState(() => {
+    if (payment?.status !== 'success_redirect') return null
+    const savedEntries = readCheckoutCart()
+    if (!savedEntries || savedEntries.length === 0) return null
+    return {
+      entries: savedEntries,
+      total: savedEntries.reduce((sum, entry) => sum + entry.price, 0),
+    }
+  })
   const handledPayment = useRef(false)
   const navigate = useNavigate()
-  const { entries, items, addItem, removeItem, clearBasket, notify } = useBasket()
+  const { entries, items, addItem, removeItem, clearBasket, restoreBasket, notify } = useBasket()
 
   useEffect(() => {
     if (handledPayment.current || !payment) return
     handledPayment.current = true
+    const savedEntries = takeCheckoutCart()
+    const hasSavedEntries = Boolean(savedEntries && savedEntries.length > 0)
+
     if (payment.status === 'success_redirect') {
+      if (!hasSavedEntries) notify('Plaćanje uspešno. Hvala na kupovini!')
       clearBasket(true)
-      notify('Plaćanje uspešno. Hvala na kupovini!')
+    } else if (hasSavedEntries) {
+      restoreBasket(savedEntries)
+      notify('Plaćanje je otkazano. Korpa je vraćena.')
     } else {
-      notify('Plaćanje je otkazano. Korpa je sačuvana.')
+      notify('Plaćanje je otkazano.')
     }
-  }, [payment])
+
+    navigate('/', { replace: true })
+  }, [payment, clearBasket, restoreBasket, notify, navigate])
+
+  useEffect(() => {
+    if (!receipt) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setReceipt(null)
+        setPayment(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [receipt])
+
+  const closeReceipt = () => {
+    setReceipt(null)
+    setPayment(null)
+  }
 
   const dismissPayment = () => {
     setPayment(null)
@@ -46,15 +82,57 @@ function App() {
 
   return (
     <Layout>
-      {payment && (
+      {receipt && (
+        <div className="receipt-overlay" role="presentation" onClick={closeReceipt}>
+          <section
+            className="receipt-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="receipt-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="receipt-head">
+              <span className="micro">Lokalna potvrda, artikala: {receipt.entries.length}</span>
+              <h2 id="receipt-title">Plaćanje uspešno</h2>
+              <p>Korpa je učitana iz lokalnog skladišta i obrisana. Ovo je pregled kupljenih artikala.</p>
+            </header>
+            <ul className="receipt-list" aria-label="Kupljeni artikli">
+              {receipt.entries.map((item) => (
+                <li key={item.item_id}>
+                  <span>{item.name}</span>
+                  <span className="price">{formatPrice(item.price)} RSD</span>
+                </li>
+              ))}
+            </ul>
+            <div className="receipt-total">
+              <span className="micro">Ukupno</span>
+              <strong className="price">{formatPrice(receipt.total)} RSD</strong>
+            </div>
+            <div className="receipt-actions">
+              <button
+                className="button button-dark"
+                type="button"
+                onClick={closeReceipt}
+                autoFocus
+              >
+                Nastavi kupovinu
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {payment && !receipt && (
         <div
           className={`payment-banner ${payment.status === 'success_redirect' ? 'ok' : 'warn'}`}
           role="status"
         >
           <span>
-            {payment.status === 'success_redirect'
+            {payment.status === 'success_redirect' && payment.sessionId !== 'local-demo'
               ? `Plaćanje uspešno. Stripe sesija: ${payment.sessionId || 'nepoznata'}.`
-              : 'Plaćanje je otkazano. Korpa je sačuvana.'}
+              : payment.status === 'success_redirect'
+                ? 'Plaćanje uspešno. Hvala na kupovini!'
+                : 'Plaćanje je otkazano.'}
           </span>
           <button className="banner-close" type="button" onClick={dismissPayment}>Zatvori</button>
         </div>

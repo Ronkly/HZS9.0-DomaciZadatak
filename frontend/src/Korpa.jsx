@@ -1,30 +1,41 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import Layout from './Components/Layout'
 import { formatPrice, useBasket } from './Store'
+import { saveCheckoutCart } from './checkoutStorage'
 import './styles/cart.css'
 import basketIcon from './Assets/Korpa.webp'
 
 export default function Korpa() {
-  const { entries, count, total, removeItem, clearBasket, session, notify } = useBasket()
+  const { entries, count, total, removeItem, clearBasket, session } = useBasket()
   const [status, setStatus] = useState(null)
+  const navigate = useNavigate()
+
+  const saveForPayment = () => {
+    if (saveCheckoutCart(entries)) return true
+    setStatus({
+      tone: 'bad',
+      text: 'Korpu nije moguće sačuvati lokalno. Proveri dozvole za skladište pregledača.',
+    })
+    return false
+  }
 
   const startCheckout = () => {
     if (!session) {
       setStatus({ tone: 'bad', text: 'Prijavi se da bi nastavio na plaćanje.', link: true })
       return
     }
+    if (!saveForPayment()) return
     setStatus({
       tone: 'info',
-      text: 'Backend nije povezan. Ovo je lokalna demo verzija; plaćanje se neće stvarno izvršiti.',
+      text: 'Korpa je sačuvana lokalno. Backend nije povezan, pa plaćanje možeš da simuliraš ispod.',
       simulate: true,
     })
   }
 
   const simulatePayment = () => {
-    clearBasket(true)
-    setStatus(null)
-    notify('Lokalna simulacija: plaćanje uspešno, korpa je ispražnjena.')
+    if (!saveForPayment()) return
+    navigate('/?payment=success&session_id=local-demo')
   }
 
   return (

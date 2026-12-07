@@ -1,6 +1,7 @@
 //Promeni će se posle za api, ovo je samo privremeno test fronta
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { clearCheckoutCart } from './checkoutStorage'
 
 const BasketContext = createContext(null)
 const SESSION_KEY = 'bm-session'
@@ -113,7 +114,17 @@ export function BasketProvider({ children }) {
   const clearBasket = (silent = false) => {
     const previous = entries
     setEntries([])
+    clearCheckoutCart()
     if (!silent) pushToast('Korpa je ispražnjena.', () => setEntries(previous))
+  }
+
+  const restoreBasket = (savedEntries) => {
+    if (!Array.isArray(savedEntries)) return
+    const catalog = new Map(items.map((item) => [item.item_id, item]))
+    const restored = savedEntries
+      .filter((entry) => entry && catalog.has(entry.item_id))
+      .map((entry) => catalog.get(entry.item_id))
+    setEntries(restored)
   }
 
   const createItem = (data) => {
@@ -193,6 +204,7 @@ export function BasketProvider({ children }) {
     addItem,
     removeItem,
     clearBasket,
+    restoreBasket,
     items,
     createItem,
     updateItem,
